@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trainingsplan</title>
+<meta name="claude:search" content="Trainings-App fürs Handy im Fitnessstudio: Übungen nach Muskelgruppen für Krafttraining und ein Kettlebell-Workout zum Abhaken, eigene Übungen pro Kategorie hinzufügen oder löschen, dazu Mobility und Laufen mit Halbmarathon-Plan. Jede Einheit wird automatisch mit Datum gespeichert und im Verlauf angezeigt. Dunkles, sportliches Design mit großen Tippflächen, ähnlich einem Trainingslog.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0B0D0E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one narrow phone column; sticky date/status bar per view; fixed bottom tabs (Kraft · Kettlebell · Mobility · Laufen · Verlauf). Dark first. */
+:root {
+  --bg: #0B0D0E; --surface: #15181A; --surface2: #1D2124; --line: #2A2F33; --line2: #6B7378;
+  --text: #F1F3F0; --muted: #A3AAA6; --accent: #C8F03C; --on-accent: #0B0D0E; --accent-text: #C8F03C;
+  --done: rgba(200, 240, 60, .08); --nav: rgba(11, 13, 14, .96); --danger: #FF8F80; --scrim: rgba(0, 0, 0, .66);
+  --f-display: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  --f-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+:root[data-theme="light"] {
+  --bg: #F2F3EF; --surface: #FFFFFF; --surface2: #E9ECE6; --line: #D7DBD3; --line2: #8A918C;
+  --text: #111413; --muted: #4F5652; --accent: #C8F03C; --on-accent: #111413; --accent-text: #3F5600;
+  --done: rgba(120, 160, 0, .11); --nav: rgba(242, 243, 239, .97); --danger: #B3261E; --scrim: rgba(17, 20, 19, .45);
+  color-scheme: light;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--f-body); font-size: 17px; line-height: 1.45; overflow-x: clip; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.wrap {
+  max-width: 560px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 calc(110px + env(safe-area-inset-bottom, 0px));
+}
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px 4px; }
+.brand { font-family: var(--f-display); font-size: 15px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.pill-btn { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-family: var(--f-display); font-size: 15px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+.head { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; }
+.big { font-family: var(--f-display); font-size: clamp(52px, 15vw, 76px); font-weight: 700; line-height: .85; text-transform: uppercase; color: var(--accent-text); }
+.kicker { font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; margin-top: 12px;
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.datebox { position: relative; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-family: var(--f-display); font-size: 19px; font-weight: 700; }
+.datebox input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; cursor: pointer; }
+.today-tag { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-text); }
+.notoday-tag { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--danger); }
+.count { font-family: var(--f-display); font-size: 19px; font-weight: 700; }
+.count b { color: var(--accent-text); }
+.status { margin-left: auto; font-size: 14px; color: var(--muted); }
+.status.err { color: var(--danger); }
+.linkbtn { background: none; border: 0; padding: 10px 0; min-height: 44px; font-weight: 600; color: var(--accent-text); text-decoration: underline; text-underline-offset: 4px; }
+.hint { margin: 10px 0 0; font-size: 15px; color: var(--muted); }
+
+/* Suggestion card */
+.plan { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.plan-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
+.plan-h h2 { margin: 0; font-family: var(--f-display); font-size: 24px; font-weight: 700; text-transform: uppercase; }
+.plan-sum { font-family: var(--f-display); font-size: 17px; font-weight: 700; color: var(--accent-text); }
+.plan p { margin: 0; font-size: 15px; color: var(--muted); }
+.goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.goal { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface2); text-align: left; }
+.goal .gl { font-weight: 600; font-size: 15px; line-height: 1.2; }
+.goal .gc { flex: none; font-family: var(--f-display); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.goal.ok { border-color: var(--accent); }
+.goal.ok .gc { color: var(--accent-text); }
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0; counter-reset: st; }
+.steps li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); counter-increment: st; }
+.steps li:first-child { border-top: 0; padding-top: 2px; }
+.steps li::before { content: counter(st); flex: none; width: 22px; font-family: var(--f-display); font-size: 22px; font-weight: 700; line-height: 1.1; color: var(--accent-text); }
+.steps .sl { font-weight: 600; }
+.steps .sd { display: block; font-size: 15px; color: var(--muted); }
+.rounds { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rounds .lbl { font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.rd { min-width: 52px; min-height: 44px; border-radius: 10px; border: 2px solid var(--line2); background: transparent; font-family: var(--f-display); font-weight: 700; font-size: 18px; }
+.rd.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+/* Groups */
+.flow { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.bh { background: var(--surface2); padding: 12px 16px; display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; border-top: 1px solid var(--line); scroll-margin-top: 96px; }
+.block:first-child .bh { border-top: 0; }
+.bh h2 { margin: 0; font-family: var(--f-display); font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; flex: 1 1 auto; }
+.bh .meta { flex-basis: 100%; order: 3; font-size: 15px; color: var(--muted); }
+.bh .tgt { font-family: var(--f-display); font-size: 16px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.bh .tgt.ok { color: var(--accent-text); }
+
+.opt { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+.opt.on { background: var(--done); }
+.tg { flex: 1; display: flex; align-items: center; gap: 14px; text-align: left; padding: 10px 4px 10px 16px; min-height: 62px; border: 0; background: transparent; }
+.ck { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--line2); display: grid; place-items: center; }
+.ck path { stroke: transparent; }
+.opt.on .ck, .crow .ck { background: var(--accent); border-color: var(--accent); }
+.opt.on .ck path, .crow .ck path { stroke: var(--on-accent); }
+.tg .txt { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.tg .n { font-weight: 600; font-size: 18px; line-height: 1.25; }
+.tg .d { font-size: 15px; color: var(--muted); }
+.last-tag { flex: none; align-self: center; font-family: var(--f-display); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; }
+.info { flex: none; width: 52px; border: 0; background: transparent; display: grid; place-items: center; }
+.info span { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line2); display: grid; place-items: center; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 700; font-size: 16px; color: var(--muted); }
+
+.valrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 16px 12px 70px; background: var(--done); }
+.valrow label { font-size: 15px; font-weight: 600; }
+.valrow .prev { font-size: 14px; color: var(--muted); }
+.num { width: 110px; min-height: 46px; border-radius: 10px; border: 2px solid var(--line2); background: var(--bg); padding: 0 12px; font-family: var(--f-display); font-size: 22px; font-weight: 700; }
+
+.crow { display: flex; align-items: center; gap: 14px; padding: 10px 8px 10px 16px; min-height: 62px; border-top: 1px solid var(--line); background: var(--done); }
+.crow .n { flex: 1; font-weight: 600; font-size: 18px; overflow-wrap: anywhere; }
+.xbtn { flex: none; min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--muted); font-family: var(--f-display); font-size: 15px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 0 10px; }
+.addform { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.addform input { flex: 1; min-height: 50px; border-radius: 12px; border: 2px solid var(--line2); background: var(--bg); padding: 0 14px; font-size: 17px; }
+.addform button { min-height: 50px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-family: var(--f-display); font-size: 18px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; }
+.chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px dashed var(--line2); background: transparent; font-size: 15px; font-weight: 500; }
+.chip.on { border-style: solid; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.sr { position: absolute; left: -9999px; }
+.edit-btn { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.edit-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.erow { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; min-height: 58px; border-top: 1px solid var(--line); }
+.erow .txt { flex: 1; display: flex; flex-direction: column; }
+.erow .n { font-weight: 600; font-size: 17px; }
+.erow .d { font-size: 14px; color: var(--muted); }
+.erow .xbtn { color: var(--danger); }
+.addform.grp { flex-wrap: wrap; }
+.addform.grp #addN { flex: 1 1 100%; }
+.addform.grp #addD { flex: 1 1 120px; }
+.restore { padding: 0 16px 6px; }
+
+/* Laufen */
+.zones { display: flex; flex-direction: column; }
+.zone { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.zone:first-child { border-top: 0; }
+.zone b { font-family: var(--f-display); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kinds { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kind { text-align: left; min-height: 92px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+.kind .kn { font-family: var(--f-display); font-size: 22px; font-weight: 700; text-transform: uppercase; line-height: 1.1; }
+.kind .kd { font-size: 14px; color: var(--muted); line-height: 1.35; }
+.kind.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.kind.on .kd { color: var(--on-accent); opacity: .8; }
+.vchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tagline { font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-text); }
+.runform { margin-top: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.field input { width: 100%; min-height: 54px; border-radius: 12px; border: 2px solid var(--line2); background: var(--bg); padding: 0 14px; font-family: var(--f-display); font-size: 24px; font-weight: 700; }
+.pace { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--surface2); }
+.pace .lbl { font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.pace .val { font-family: var(--f-display); font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pace .tgt { font-size: 14px; color: var(--muted); }
+.ghost { min-height: 48px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-family: var(--f-display); font-size: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+/* Verlauf */
+.week { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; }
+.stat .sl { font-family: var(--f-display); font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.stat .sv { font-family: var(--f-display); font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sec-title { margin: 22px 0 8px; font-family: var(--f-display); font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.hist { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.entry { display: flex; gap: 14px; padding: 14px 16px; border-top: 1px solid var(--line); }
+.entry:first-child { border-top: 0; }
+.edate { flex: none; width: 52px; display: flex; flex-direction: column; align-items: center; }
+.edate .wd { font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.edate .dm { font-family: var(--f-display); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ebody { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.etop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.badge { font-family: var(--f-display); font-size: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--accent); color: var(--on-accent); border-radius: 6px; padding: 1px 8px; }
+.badge.alt { background: transparent; color: var(--accent-text); border: 1.5px solid var(--accent-text); }
+.etitle { font-weight: 600; }
+.elist { font-size: 15px; color: var(--muted); overflow-wrap: anywhere; }
+.eacts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.eacts button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; font-family: var(--f-display); font-size: 15px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.eacts .danger { border-color: var(--danger); color: var(--danger); }
+.empty { margin-top: 14px; background: var(--surface); border: 1px dashed var(--line2); border-radius: 18px; padding: 20px 16px; color: var(--muted); }
+
+/* Nav */
+.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--nav); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.nav-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tab { position: relative; background: none; border: 0; min-height: 62px; padding: 8px 0; font-family: var(--f-display); font-size: 16px; font-weight: 700; letter-spacing: .01em; color: var(--muted); }
+.tab::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: transparent; }
+.tab.on { color: var(--text); }
+.tab.on::before { background: var(--accent); }
+
+/* Info sheet */
+.sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.scrim { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: var(--scrim); }
+.panel { position: relative; width: 100%; max-width: 560px; margin: 0 auto; background: var(--surface); border-top: 4px solid var(--accent); border-radius: 22px 22px 0 0; padding: 20px max(20px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 10px; }
+.panel h2 { margin: 0; font-family: var(--f-display); font-size: 30px; line-height: 1.05; font-weight: 700; text-transform: uppercase; }
+.panel .sh-d { margin: 0; font-family: var(--f-display); font-size: 19px; font-weight: 700; color: var(--accent-text); }
+.panel .sh-i { margin: 0; font-size: 18px; line-height: 1.5; }
+.panel .ghost { margin-top: 8px; min-height: 52px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .opt, .ck, .kind, .rd, .goal { transition: background-color .12s ease, border-color .12s ease; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="brand">Trainingsplan</span>
+    <button class="pill-btn" id="themeBtn" type="button" data-act="theme">Hell</button>
+  </header>
+  <main id="view"></main>
+</div>
+
+<nav class="nav" aria-label="Bereiche">
+  <div class="nav-in">
+    <button class="tab" type="button" data-act="tab" data-t="A">Kraft</button>
+    <button class="tab" type="button" data-act="tab" data-t="B">Kettlebell</button>
+    <button class="tab" type="button" data-act="tab" data-t="M">Mobility</button>
+    <button class="tab" type="button" data-act="tab" data-t="L">Laufen</button>
+    <button class="tab" type="button" data-act="tab" data-t="H">Verlauf</button>
+  </div>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <button class="scrim" type="button" data-act="close" aria-label="Beschreibung schließen"></button>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="shN">
+    <span class="kicker" id="shG"></span>
+    <h2 id="shN"></h2>
+    <p class="sh-d" id="shD"></p>
+    <p class="sh-i" id="shI"></p>
+    <button class="ghost" type="button" data-act="close">Schließen</button>
+  </div>
+</div>
+
+<script>
+{
+  "use strict";
+
+  /* ---------- Übungen ----------
+     Typ-Kürzel bleiben aus Kompatibilität mit dem gespeicherten Verlauf:
+     A = Kraft, B = Kettlebell, M = Mobility, L = Laufen. */
+  function o(id, n, d, i, extra) { var x = { id: id, n: n, d: d || "", i: i || "" }; if (extra) for (var k in extra) x[k] = extra[k]; return x; }
+
+  var PLAN = {
+    A: {
+      name: "Kraft", kicker: "Athletik & Kraft",
+      plan: {
+        title: "Vorschlag pro Einheit", sum: "9–12 Übungen · 60–75 Min",
+        text: "Reihenfolge: Plyometrie zuerst, solange du frisch bist. Dann die schweren Übungen für Rücken, Druck, Beine und Hüfte. Core am Ende, Finisher nur bei Lust und Energie."
+      },
+      groups: [
+        { id: "plyo", label: "Plyometrie & Sprungkraft", meta: "Zuerst, frisch und explosiv", t: "1–2", min: 1, opts: [
+          o("pogo", "Pogo Hops", "3 × 20", "Kleine, schnelle Hüpfer fast nur aus dem Sprunggelenk, Knie fast gestreckt, kurzer Bodenkontakt. Macht die Sehnen steifer – gut für die Laufökonomie."),
+          o("box", "Box Jump", "3 × 5", "Kastensprung: beidbeinig explosiv auf einen Kasten springen, weich landen und wieder heruntersteigen."),
+          o("broad", "Broad Jump", "3 × 5", "Standweitsprung: aus dem Stand mit Armschwung so weit wie möglich nach vorn springen und stabil landen."),
+          o("bounds", "Bounds (Sprunglauf)", "3 × 20 m", "Übertrieben weite Laufsprünge mit bewusster Flugphase, abwechselnd linkes und rechtes Bein."),
+          o("lat", "Lateral Bounds", "3 × 6 je Seite", "Seitliche Sprünge von einem Bein auf das andere (Eisschnellläufer-Sprung). Landung kurz stabil halten."),
+          o("splitjump", "Split Squat Jumps", "3 × 6 je Seite", "Ausfallschritt-Sprünge: aus dem tiefen Ausfallschritt hochspringen und in der Luft die Beine wechseln."),
+          o("knee", "Standing Banded Knee Drive", "3 × 12 je Seite", "Band tief befestigt, Schlaufe um einen Fuß, Rücken zum Anker. Knie explosiv über Hüfthöhe ziehen – wie ein Laufschritt gegen Widerstand.")
+        ] },
+        { id: "zug", label: "Rücken & Zug", meta: "1 vertikal (Klimmzug) + 1 horizontal (Rudern)", t: "2", min: 2, opts: [
+          o("pull", "Klimmzüge", "Vertikal · 3 × max.", "Pull-ups im Obergriff: aus dem Hang die Brust zur Stange ziehen."),
+          o("chin", "Klimmzüge, anderer Griff", "Vertikal · 3 × max.", "Mit Untergriff (Chin-ups) oder neutralem Griff – mehr Bizeps, andere Belastung der Schulter."),
+          o("pullw", "Gewichtete Klimmzüge", "Vertikal · 4 × 4–6", "Klimmzüge mit Zusatzgewicht am Dip-Gürtel oder einer Kurzhantel zwischen den Füßen."),
+          o("negpu", "Langsame negative Klimmzüge", "Vertikal · 3 × 3", "Oben über der Stange starten und in 4–5 Sekunden kontrolliert in den Hang absenken."),
+          o("scap", "Scapular Pull-ups", "Muscle-up-Skill · 2 × 8", "Im Hang mit gestreckten Armen nur die Schulterblätter nach unten und hinten ziehen. Basis für den Muscle-up."),
+          o("negmu", "Negative Muscle-ups", "Muscle-up-Skill · 3 × 3", "Über der Stange starten (hochspringen) und den Muscle-up langsam rückwärts nach unten abbremsen."),
+          o("lmr", "Landmine Row", "Horizontal · 3 × 10–12 je Seite", "Langhantel mit einem Ende in einer Bodenhalterung. Seitlich dazu stehen und das freie Ende einarmig zum Körper ziehen."),
+          o("inv", "Inverted Row", "Horizontal · 3 × 10–12", "Rudern am eigenen Körpergewicht: unter einer Stange auf Hüfthöhe liegen, Körper gerade, Brust zur Stange ziehen. Je flacher, desto schwerer."),
+          o("dbr", "Kurzhantel-Rudern einarmig", "Horizontal · 3 × 10 je Seite", "Eine Hand und ein Knie auf der Bank, die Kurzhantel mit der anderen Hand Richtung Hüfte ziehen."),
+          o("facepull", "Face Pull", "Horizontal · 3 × 12–15", "Am Kabelzug mit Seil auf Kopfhöhe zum Gesicht ziehen, Hände neben die Ohren, Ellbogen hoch. Für hintere Schulter und Haltung.")
+        ] },
+        { id: "druck", label: "Brust, Schulter & Trizeps", meta: "Davon 1 Liegestütz-Variante (Ziel: 50 am Stück)", t: "2", min: 2, opts: [
+          o("lmp", "Landmine Press einarmig", "3 × 8–10 je Seite", "Das freie Ende der Landmine-Stange einarmig von der Schulter schräg nach oben drücken. Schont das Schultergelenk."),
+          o("lmt", "Landmine Thruster", "3 × 8–10", "Stangenende vor der Brust: in die Kniebeuge, explosiv hoch und den Schwung direkt in den Druck nach oben mitnehmen."),
+          o("dips", "Dips", "3 × 8–12", "Stütz am Barren: Körper durch Beugen der Arme absenken und wieder hochdrücken."),
+          o("incl", "Kurzhantel-Schrägbankdrücken", "3 × 8–10", "Auf der Schrägbank (30–45°) zwei Kurzhanteln von der Brust nach oben drücken."),
+          o("ohp", "Kurzhantel-Schulterdrücken stehend", "3 × 8–10", "Im Stand zwei Kurzhanteln von den Schultern über den Kopf drücken, Bauch und Gesäß fest."),
+          o("pike", "Pike Push-ups", "Handstand-Weg · 3 × 6–10", "Liegestütz mit hoher Hüfte (umgedrehtes V), Kopf zwischen die Hände Richtung Boden senken. Vorstufe zum Handstand-Liegestütz."),
+          o("hshold", "Handstand an der Wand", "Handstand-Weg · 3 × 20–40 Sek.", "Mit Bauch oder Rücken zur Wand in den Handstand, Körper gestreckt halten, Schultern aktiv nach oben schieben."),
+          o("vol", "Liegestütze: Volumenblock", "5 Sätze à ~60 % vom Max · 90 Sek. Pause", "Fünf Sätze mit etwa 60 % deiner maximalen Wiederholungen. Gesamtsumme notieren und jede Woche um ~5 steigern.", { v: "Summe", a: ["Volumenblock"] }),
+          o("pkraft", "Liegestütze: schwere Variante", "4 × 5–8", "Archer (Gewicht seitlich auf einen Arm verlagern), Füße erhöht oder Deficit (Hände auf Erhöhungen, die Brust sinkt tiefer als die Hände).", { a: ["Schwere Variante"] }),
+          o("pmax", "Liegestütze: Max-Test", "1 Satz · alle 4–6 Wochen", "Ein Satz mit so vielen sauberen Liegestützen wie möglich. Danach die 60 % für den Volumenblock neu ansetzen.", { v: "Wdh.", a: ["Max-Test"] })
+        ] },
+        { id: "knie", label: "Beine · knie-dominant", meta: "Oberschenkel vorn & Gesäß", t: "1", min: 1, opts: [
+          o("lms", "Landmine Squat", "3 × 6–8", "Das Stangenende auf Brusthöhe halten und tief in die Kniebeuge gehen. Sehr aufrecht, ohne Last im Nacken."),
+          o("press", "Beinpresse / Hack Squat", "3 × 6–8", "Kniebeuge an der Maschine: schwer belastbar, der Rücken ist geführt."),
+          o("bss", "Bulgarian Split Squat", "3 × 8 je Seite", "Bulgarische Kniebeuge: hinterer Fuß auf der Bank, vorderes Bein beugen, bis das hintere Knie fast den Boden berührt."),
+          o("lunge", "Walking Lunges", "3 × 10 je Seite", "Ausfallschritte im Gehen mit Kurzhanteln oder Sandbag – genau wie bei Hyrox."),
+          o("stepup", "Step-ups", "3 × 8 je Seite", "Mit Kurzhanteln auf eine kniehohe Box steigen und nur mit dem oberen Bein hochdrücken."),
+          o("step", "Step-down", "3 × 8 je Seite", "Auf einer Stufe stehen und das freie Bein langsam seitlich absenken, bis die Ferse den Boden berührt. Becken bleibt gerade, das Knie kippt nicht nach innen.")
+        ] },
+        { id: "huefte", label: "Hüfte & hintere Kette", meta: "Gesäß, Beinbeuger, unterer Rücken", t: "1", min: 1, opts: [
+          o("trap", "Trap Bar Deadlift", "4 × 5–6", "Kreuzheben mit der sechseckigen Hantel (Trap Bar): Griffe seitlich, Hüfte und Knie gleichzeitig strecken. Die schwerste Übung im Plan."),
+          o("rdl", "Langhantel RDL", "4 × 5–6", "Rumänisches Kreuzheben: Knie leicht gebeugt, Hüfte nach hinten schieben und die Hantel eng an den Beinen absenken, Rücken gerade."),
+          o("thrust", "Hip Thrust Langhantel", "4 × 8", "Oberer Rücken auf der Bank, Langhantel auf der Hüfte, Hüfte kraftvoll nach oben strecken."),
+          o("slrdl", "Single-Leg RDL schwer", "4 × 8 je Seite", "Einbeiniges Kreuzheben mit Kurzhantel: Oberkörper nach vorn kippen, das freie Bein gestreckt nach hinten."),
+          o("nordic", "Nordic Hamstring Curl", "3 × 4–6", "Kniend mit fixierten Füßen den Oberkörper langsam nach vorn absenken und so lange wie möglich abbremsen. Beste Vorbeugung gegen Zerrungen hinten am Oberschenkel."),
+          o("slgb", "Single Leg Glute Bridge", "3 × 12 je Seite", "Einbeinige Beckenhebung in Rückenlage. Aktiviert das Gesäß und schützt die Knie."),
+          o("hyper", "Back Extension", "3 × 10–12", "Rückenstrecken an der Hyperextension-Bank: Oberkörper absenken und bis zur geraden Linie wieder hochkommen.")
+        ] },
+        { id: "core", label: "Core", meta: "Am Ende · 2 Runden", t: "2–3", min: 2, opts: [
+          o("hollow", "Hollow Hold", "30–40 Sek.", "Rückenlage, unterer Rücken am Boden, Arme und Beine gestreckt knapp über dem Boden halten (Bananenform)."),
+          o("cph", "Copenhagen Plank", "20–30 Sek. je Seite", "Seitstütz mit dem oberen Bein auf einer Bank, das untere Bein schwebt frei. Trainiert die Innenschenkel (Adduktoren)."),
+          o("deadbug", "Dead Bug", "10–12 je Seite", "Rückenlage, Arme und Beine zeigen nach oben. Gegengleich Arm und Bein langsam absenken, der Rücken bleibt am Boden."),
+          o("tuck", "Tuck L-Sit", "3 × max. Haltezeit", "Stütz an Barren oder Paralettes, Knie angezogen, Hüfte in der Luft. Vorstufe zum L-Sit."),
+          o("t2b", "Toe to Bar / Hanging Knee Raises", "8–12 Wdh.", "Im Hang die Füße bis zur Stange bringen. Leichter: die Knie zur Brust ziehen."),
+          o("vsit", "V-Sit", "20–30 Sek.", "Im Sitzen Oberkörper zurück und gestreckte Beine anheben, sodass der Körper ein V bildet, und halten."),
+          o("wheel", "Ab Wheel Rollout", "3 × 8–12", "Bauchroller: aus dem Kniestand nach vorn ausrollen, Rumpf fest, und wieder zurückziehen."),
+          o("pallof", "Pallof Press", "3 × 10 je Seite", "Seitlich zum Kabelzug oder Band stehen, den Griff vor der Brust nach vorn drücken und dem Zur-Seite-Drehen widerstehen."),
+          o("side", "Side Plank", "30–40 Sek. je Seite", "Seitstütz auf dem Unterarm, Körper in einer geraden Linie halten."),
+          o("hplank", "High Plank Arm/Leg Lift", "30–40 Sek.", "In der Liegestützposition abwechselnd einen Arm oder ein Bein anheben, ohne dass die Hüfte kippt."),
+          o("flutter", "Flutter Kicks", "30–40 Sek.", "Rückenlage, gestreckte Beine knapp über dem Boden schnell im Wechsel auf und ab bewegen."),
+          o("bike", "Bicycle Crunch", "15–20 je Seite", "Rückenlage, Ellbogen zum gegenüberliegenden Knie führen, die Beine im Wechsel strecken wie beim Radfahren."),
+          o("jack", "Jack Knives", "10–12 Wdh.", "Taschenmesser: aus der gestreckten Rückenlage Arme und Beine gleichzeitig anheben und über der Hüfte zusammenführen.")
+        ] },
+        { id: "fin", label: "Finisher", meta: "Optional · Kraftausdauer wie bei Hyrox", t: "0–1", min: 0, opts: [
+          o("sledpush", "Sled Push", "4 × 20 m", "Schlitten schieben: tief nach vorn gelehnt, Arme gestreckt, kurze kräftige Schritte."),
+          o("sledpull", "Sled Pull", "4 × 20 m", "Schlitten am Seil Hand über Hand zu dir ziehen, tief im Stand."),
+          o("wallball", "Wall Balls", "3 × 15–20", "Medizinball vor der Brust, in die Kniebeuge und den Ball aus dem Hochkommen an ein Ziel an der Wand werfen, fangen und direkt weiter."),
+          o("bbj", "Burpee Broad Jumps", "3 × 8", "Burpee mit der Brust zum Boden, aufstehen und direkt einen Weitsprung nach vorn."),
+          o("ski", "SkiErg", "4 × 250 m", "Ski-Ergometer: mit beiden Armen die Griffe kraftvoll nach unten ziehen, die Hüfte schwingt mit.")
+        ] }
+      ]
+    },
+
+    B: {
+      name: "Kettlebell", kicker: "Kettlebell-Workout",
+      plan: {
+        title: "Ablauf", sum: "ca. 35–45 Min",
+        steps: [
+          ["Zirkel, 2–3 Runden", "Je 1 Übung aus Hüfte & Power, Beine, Druck, Zug sowie Arme & Tragen – 5 bis 6 Stationen. 40–50 Sek. Arbeit, 15 Sek. Wechsel, 60–90 Sek. Pause zwischen den Runden."],
+          ["Complex-Finisher", "2 Runden je Seite, die Kettlebell bleibt durchgehend in der Hand."],
+          ["Core mit Kettlebell", "3 Übungen, 2 Runden."]
+        ]
+      },
+      groups: [
+        { id: "power", label: "Hüfte & Power", meta: "Zirkel", t: "1–2", min: 1, opts: [
+          o("swing", "Kettlebell Swing", "45 Sek.", "Beidhändig: Hüfte nach hinten schieben, die Kettlebell zwischen den Beinen durchschwingen und durch explosives Hüftstrecken auf Brusthöhe bringen."),
+          o("swing1", "Einarmiger Swing", "40 Sek. · Seite wechseln", "Wie der Swing, nur mit einer Hand – mehr Arbeit für den Rumpf gegen das Verdrehen."),
+          o("clean", "Kettlebell Clean", "40 Sek. · Seite wechseln", "Umsetzen: aus dem Schwung in die Rack-Position vor der Schulter ziehen, Ellbogen eng am Körper."),
+          o("snatch", "Kettlebell Snatch", "40 Sek. · Seite wechseln", "Reißen: aus dem Schwung in einer Bewegung über den Kopf, die Kettlebell legt sich weich auf den Unterarm.")
+        ] },
+        { id: "beine", label: "Beine", meta: "Zirkel", t: "1", min: 1, opts: [
+          o("goblet", "Goblet Squat", "45 Sek.", "Kettlebell vor der Brust halten und tief in die Kniebeuge gehen, Oberkörper aufrecht."),
+          o("kbthr", "Kettlebell Thruster", "45 Sek.", "Front Squat mit der Kettlebell vor der Schulter und aus dem Hochkommen direkt über den Kopf drücken."),
+          o("cosshalo", "Cossack Squat + Halo", "45 Sek.", "Seitliche tiefe Kniebeuge im Wechsel rechts und links, nach jeder Seite die Kettlebell einmal um den Kopf führen."),
+          o("lunge", "Reverse Lunge + Rotation, dann Pullover", "50 Sek.", "Ausfallschritt nach hinten mit Oberkörperdrehung, danach in Rückenlage Pullover: Kettlebell gestreckt hinter den Kopf und zurück zur Brust."),
+          o("racklunge", "Front Rack Reverse Lunge", "40 Sek. · Seite wechseln", "Ausfallschritt nach hinten, die Kettlebell in Rack-Position vor der Schulter.")
+        ] },
+        { id: "druck", label: "Druck & Schulter", meta: "Zirkel", t: "1", min: 1, opts: [
+          o("c2p", "Clean to Press", "40 Sek.", "Kettlebell explosiv in die Rack-Position umsetzen und direkt über den Kopf drücken."),
+          o("pushpress", "Push Press", "40 Sek. · Seite wechseln", "Aus der Rack-Position kurz in die Knie gehen und mit dem Schwung der Beine über den Kopf drücken."),
+          o("floor", "Floor Press", "40 Sek.", "Rückenlage, Kettlebell von der Brust nach oben drücken, der Ellbogen tippt unten kurz am Boden an."),
+          o("halo", "Halo", "40 Sek.", "Kettlebell kopfüber am Griff halten und eng um den Kopf führen, Richtung wechseln.")
+        ] },
+        { id: "zug", label: "Zug & Rücken", meta: "Zirkel", t: "1", min: 1, opts: [
+          o("gorilla", "Gorilla Row", "45 Sek.", "Zwei Kettlebells am Boden, tiefe Position mit flachem Rücken, abwechselnd eine Kettlebell zur Hüfte ziehen."),
+          o("renegade", "Renegade Row", "40 Sek.", "Liegestützposition auf zwei Kettlebells, abwechselnd eine zur Hüfte ziehen, ohne dass die Hüfte kippt.")
+        ] },
+        { id: "arme", label: "Arme & Tragen", meta: "Zirkel", t: "1", min: 1, opts: [
+          o("curl", "Curl + Overhead Triceps Extension", "50 Sek.", "Kettlebell curlen, ohne Absetzen über den Kopf bringen und hinter dem Kopf absenken (Trizeps), dann zurück in den nächsten Curl."),
+          o("farmer", "Farmer’s Carry", "40 Sek.", "Bauerngang: zwei schwere Kettlebells neben dem Körper tragen und aufrecht gehen. Griffkraft und Rumpf."),
+          o("suitcase", "Suitcase Carry", "40 Sek.", "Koffergang: nur auf einer Seite eine Kettlebell tragen, der Oberkörper bleibt gerade."),
+          o("rackcarry", "Rack Carry", "40 Sek.", "Kettlebell(s) in Rack-Position vor den Schultern halten und gehen.")
+        ] },
+        { id: "fin", label: "Complex-Finisher", meta: "2 Runden je Seite", t: "1", min: 1, opts: [
+          o("complex", "Kettlebell-Complex", "Liegestütz · Clean · Front Squat · Press", "Vier Übungen am Stück, ohne die Kettlebell abzulegen: Liegestütz mit den Händen auf den Griffen → Clean in die Rack-Position → Front Squat → Press über den Kopf. Dann Seite wechseln.")
+        ] },
+        { id: "core", label: "Core mit Kettlebell", meta: "2 Runden", t: "3", min: 3, opts: [
+          o("kneelcatch", "Kniender KB-Kreis mit Fang", "8–10 je Richtung", "Im Kniestand die Kettlebell um den Körper führen und oben mit der Hand abfangen. Oberkörper bleibt aufrecht und fest."),
+          o("vup", "V-Up mit Kettlebell", "8–12 Wdh.", "Rückenlage, Beine gestreckt, die Kettlebell mit gestreckten Armen hinter dem Kopf. Arme und Beine gleichzeitig anheben und über der Hüfte zusammenführen, dann wieder lang machen."),
+          o("legraise", "Leg Raises mit Kettlebell", "10–12 Wdh.", "Rückenlage, die Kettlebell mit gestreckten Armen über der Brust halten und die gestreckten Beine langsam heben und senken."),
+          o("ohmarch", "Overhead March", "30–40 Sek. je Seite", "Eine Kettlebell mit gestrecktem Arm über den Kopf halten und gehen, die Knie dabei sehr hoch ziehen."),
+          o("pullthrough", "Plank Pull-Through", "10–12 Wdh.", "High Plank (Liegestützposition), die Kettlebell unter dem Körper von rechts nach links durchziehen und zurück. Hüfte bleibt ruhig."),
+          o("rtwist", "Russian Twist mit Kettlebell", "15–20 je Seite", "Im Sitzen die Beine anheben, Oberkörper leicht zurück, die Kettlebell abwechselnd rechts und links neben die Hüfte führen.")
+        ] }
+      ]
+    },
+
+    M: {
+      name: "Mobility", kicker: "Beweglichkeit & Gelenke",
+      groups: [
+        { id: "hip", label: "Hüfte", meta: "je 8–10 Wdh.", opts: [
+          o("9090", "90/90 Hip Switch", "", "Im Sitzen beide Beine 90° angewinkelt, die Knie kontrolliert von einer Seite zur anderen kippen. Hüftrotation in beide Richtungen."),
+          o("couch", "Couch Stretch", "", "Hinterer Fuß an Wand oder Bank, Hüfte nach vorn schieben. Dehnt den Hüftbeuger."),
+          o("cossack", "Cossack Squat", "unbelastet", "Breiter Stand, seitlich tief auf ein Bein absenken, das andere bleibt gestreckt mit Fußspitze nach oben. Im Wechsel."),
+          o("atg", "ATG Split Squat", "ohne Gewicht", "Ausfallschritt in maximale Tiefe, vorderes Knie weit über die Zehen, Ferse bleibt am Boden. Nur im schmerzfreien Bereich."),
+          o("squat", "Deep Squat Hold", "45–60 Sek.", "In der tiefsten Hocke bleiben, Fersen am Boden, Brust aufrecht, Ellbogen drücken die Knie leicht nach außen."),
+          o("pigeon", "Pigeon Stretch", "45–60 Sek. je Seite", "Taubenhaltung: vorderes Bein angewinkelt quer vor dem Körper, hinteres Bein lang. Dehnt Gesäß und Hüfte.")
+        ] },
+        { id: "ankle", label: "Sprunggelenk & Ganzkörper", opts: [
+          o("k2w", "Knee-to-Wall", "je 8–10 Wdh.", "Fuß vor einer Wand, Knie über die Zehen zur Wand schieben, ohne dass die Ferse abhebt. Fuß Schritt für Schritt weiter weg stellen."),
+          o("wgs", "World’s Greatest Stretch", "5 je Seite", "Tiefer Ausfallschritt, Ellbogen innen Richtung Boden, dann den Arm zur Decke aufdrehen. Hüfte, Brustwirbelsäule und Beinrückseite in einer Übung.")
+        ] },
+        { id: "upper", label: "Wirbelsäule & Schulter", opts: [
+          o("tsp", "T-Spine Rotation", "je 8–10 Wdh.", "Im Vierfüßlerstand eine Hand an den Hinterkopf, Ellbogen nach unten und dann weit zur Decke aufdrehen. Mobilisiert die Brustwirbelsäule."),
+          o("bpa", "Band Pull-Apart", "8–10 Wdh.", "Band mit gestreckten Armen vor der Brust auseinanderziehen, bis es die Brust berührt. Schulterblätter zusammen."),
+          o("halo", "Halo", "je 8–10 Wdh.", "Kettlebell kopfüber am Griff halten und eng um den Kopf führen, Richtung wechseln."),
+          o("hang", "Dead Hang", "3 × 30–45 Sek.", "Locker an der Klimmzugstange hängen und die Schultern lang werden lassen. Dehnt Schultern und Wirbelsäule.")
+        ] },
+        { id: "box", label: "Beladen dehnen an der Box", meta: "Mit Kettlebell · dehnt und kräftigt zugleich", opts: [
+          o("boxham", "Beinbeuger-Dehnung an der Box", "3 × 8–10 je Seite", "Frontal vor der Box stehen und ein Bein gestreckt mit der Ferse auf die Box legen. Kettlebell in beiden Händen, mit geradem Rücken aus der Hüfte nach vorn über das Bein beugen und wieder aufrichten. Dehnt und kräftigt die Rückseite des Oberschenkels."),
+          o("boxadd", "Adduktoren-Dehnung seitlich an der Box", "3 × 8–10 je Seite", "Seitlich zur Box stehen und das Bein auf der Box-Seite gestreckt seitlich auf die Box legen. Mit der Kettlebell nach vorn Richtung Boden beugen und wieder hoch. Dehnt und kräftigt die Innenseite des Oberschenkels."),
+          o("boxpigeon", "Stehende Taube an der Box", "3 × 8–10 je Seite", "Seitlich und nah an der Box stehen. Das Bein, das weiter von der Box weg ist, anheben und mit der Fußaußenkante quer auf die Box legen, das Knie zeigt nach außen. Mit der Kettlebell nach vorn unten gehen. Dehnt Gesäß und Hüfte – wie die Taube, nur im Stehen.")
+        ] }
+      ]
+    }
+  };
+
+  /* ---------- Laufen ---------- */
+  var ZONES = [
+    ["Locker (Long Run, Easy Run, Ein- und Auslaufen)", "6:00–6:20"],
+    ["Standardrunde, zügiger Dauerlauf", "5:10–5:20"],
+    ["Schwelle (2000er)", "5:00–5:10"],
+    ["1000er-Intervalle", "4:45–4:55"],
+    ["400er-Intervalle", "4:25–4:35"]
+  ];
+  var VARIANTS = [
+    { id: "v1000", n: "5 × 1000 m", tag: "Tempohärte", total: "ca. 10–11 km", steps: [
+      ["Einlaufen 2 km", "Locker in 6:00–6:20 /km."],
+      ["4 Steigerungen à 80 m", "Von locker bis zügig beschleunigen, zurück gehen. Macht die Beine wach."],
+      ["5 × 1000 m in 4:45–4:55 /km", "Jeder Kilometer dauert also 4:45 bis 4:55 Min. Gleichmäßig laufen, der letzte darf der schnellste sein."],
+      ["Pause: 2:00–2:30 Min traben", "Nach jedem 1000er locker weitertraben, nicht stehen bleiben (ca. 300–400 m)."],
+      ["Auslaufen 1–1,5 km", "Ganz locker."]
+    ], prog: "Steigern: erst 5 → 6 → 7 Wiederholungen, danach das Tempo. Nie beides auf einmal." },
+    { id: "v2000", n: "3 × 2000 m", tag: "Schwelle – wichtig für den Halbmarathon", total: "ca. 11 km", steps: [
+      ["Einlaufen 2 km", "Locker in 6:00–6:20 /km."],
+      ["3 × 2000 m in 5:00–5:10 /km", "Jede Wiederholung dauert 10:00–10:20 Min. Anstrengend, aber kontrolliert – du könntest noch kurze Sätze sprechen."],
+      ["Pause: 2 Min traben", "Locker weitertraben (ca. 300 m)."],
+      ["Auslaufen 1,5 km", "Ganz locker."]
+    ], prog: "Steigern: 3 → 4 × 2000 m, dann 2 × 3000 m im gleichen Tempo." },
+    { id: "v400", n: "8 × 400 m", tag: "Schnelligkeit", total: "ca. 8 km", steps: [
+      ["Einlaufen 2 km", "Locker in 6:00–6:20 /km."],
+      ["4 Steigerungen à 80 m", "Von locker bis zügig beschleunigen."],
+      ["8 × 400 m in 1:46–1:50 Min", "Das entspricht 4:25–4:35 /km. Schnell, aber sauber und locker im Oberkörper."],
+      ["Pause: 200 m traben", "Etwa 90 Sekunden."],
+      ["Auslaufen 1,5 km", "Ganz locker."]
+    ], prog: "Steigern: 8 → 10 → 12 Wiederholungen." },
+    { id: "vhm", n: "3 × 3 km im HM-Tempo", tag: "6–8 Wochen vor dem Rennen", total: "ca. 13 km", steps: [
+      ["Einlaufen 2 km", "Locker in 6:00–6:20 /km."],
+      ["3 × 3 km in deinem Ziel-Halbmarathontempo", "Das Tempo, das du im Rennen laufen willst. Dein HM-Tempo lag zuletzt bei etwa 5:25 /km – wenn du schneller werden willst, z. B. 5:15 /km."],
+      ["Pause: 3 Min traben", "Ca. 500 m locker."],
+      ["Auslaufen 1 km", "Ganz locker."]
+    ], prog: "Steigern: 3 × 3 km → 2 × 5 km → 1 × 8 km am Stück im Renntempo." }
+  ];
+  var VAR_BY_ID = {}; VARIANTS.forEach(function (v) { VAR_BY_ID[v.id] = v; });
+  var ROTATION = ["v1000", "v2000", "v400"];
+
+  var RUNS = [
+    { id: "std", n: "Standardrunde", d: "9–10 km · 5:10–5:20 /km", tgt: "Ziel 5:10–5:20 /km", steps: [
+      ["Erster Kilometer zum Einrollen", "Etwas lockerer, ca. 5:40 /km."],
+      ["8–9 km in 5:10–5:20 /km", "Gleichmäßig. Das ist schneller als dein Halbmarathontempo und damit eine harte Einheit."],
+      ["Letzter Kilometer", "Darf etwas schneller sein, wenn es sich gut anfühlt."]
+    ], note: "Weil die Standardrunde schon zügig ist, sollten Long Run und Easy Run wirklich locker bleiben." },
+    { id: "int", n: "Intervalle", d: "4 Varianten, im Wechsel", tgt: "" },
+    { id: "long", n: "Long Run", d: "13–16 km · 6:00–6:15 /km", tgt: "Ziel 6:00–6:15 /km", steps: [
+      ["Durchgehend locker in 6:00–6:15 /km", "Du solltest dich dabei unterhalten können. Umfang ist das Ziel, nicht Tempo."],
+      ["Alle 2–3 Wochen +1–2 km", "Bis 18–20 km. Danach das Tempo langsam Richtung 5:50 /km."],
+      ["Ab 6 Wochen vor dem Rennen", "Die letzten 3 km im Halbmarathontempo laufen."]
+    ], note: "" },
+    { id: "easy", n: "Easy Run", d: "6–8 km · 6:00–6:20 /km", tgt: "Ziel 6:00–6:20 /km", steps: [
+      ["6–8 km in 6:00–6:20 /km", "Soll sich zu langsam anfühlen. Für Erholung und Umfang."],
+      ["Statt der Standardrunde", "Wenn die Beine schwer sind oder am Vortag eine harte Einheit war."]
+    ], note: "" }
+  ];
+  var RUN_NAMES = { std: "Standardrunde", int: "Intervalle", long: "Long Run", easy: "Easy Run", tempo: "Tempolauf" };
+  var RUN_BY_ID = {}; RUNS.forEach(function (r) { RUN_BY_ID[r.id] = r; });
+
+  var TYPE_NAMES = { A: "Kraft", B: "Kettlebell", M: "Mobility", L: "Lauf" };
+
+  /* ---------- Helpers ---------- */
+  var WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function isoOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function todayISO() { return isoOf(new Date()); }
+  function parseISO(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmtDate(s) { var d = parseISO(s); return WD[d.getDay()] + ", " + pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "."; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function norm(s) { return String(s || "").trim().toLowerCase(); }
+  function lsGet(k, f) { try { var v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch (e) { return f; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function parseKm(s) { var v = parseFloat(String(s || "").replace(",", ".")); return isFinite(v) && v > 0 ? v : 0; }
+  function parseTime(s) {
+    s = String(s || "").trim(); if (!s) return 0;
+    var p = s.split(":").map(function (x) { return parseFloat(x.replace(",", ".")); });
+    if (p.some(function (x) { return !isFinite(x); })) return 0;
+    if (p.length === 1) return p[0] * 60;
+    if (p.length === 2) return p[0] * 60 + p[1];
+    return p[0] * 3600 + p[1] * 60 + p[2];
+  }
+  function fmtPace(sec, km) { if (!sec || !km) return "–"; var p = Math.round(sec / km); return Math.floor(p / 60) + ":" + pad(p % 60); }
+  function fmtKm(v) { return (Math.round(v * 10) / 10).toString().replace(".", ","); }
+  var CHECK = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function names(opt) { return [norm(opt.n)].concat((opt.a || []).map(norm)); }
+  function isCustom(it) { return it.k.indexOf(":x:") > 0; }
+
+  /* ---------- Speicher: Claude-Datenbank, sonst dieser Browser ---------- */
+  var LS_SESS = "tp2-sessions";
+  var Store = {
+    db: null, mode: "local", sessions: lsGet(LS_SESS, {}) || {}, timers: {}, pending: {}, status: "", statusErr: false,
+    init: function () {
+      var self = this, c = window.claude;
+      if (!c || typeof c.use !== "function") return;
+      c.use("db").then(function (db) {
+        if (!db) { render(); return; }
+        self.db = db; self.mode = "sync"; self.setStatus("Synchronisiert");
+        db.collection("sessions").orderBy("date", "desc").limit(1000).onSnapshot(function (snap) {
+          var next = {};
+          snap.docs.forEach(function (d) { if (d.exists) next[d.id] = d.data(); });
+          Object.keys(self.pending).forEach(function (id) { if (self.sessions[id]) next[id] = self.sessions[id]; else delete next[id]; });
+          self.sessions = next; lsSet(LS_SESS, next); softRender();
+        }, function () { self.setStatus("Verbindung unterbrochen – lade neu", true); });
+        db.doc("config/catalog").onSnapshot(function (d) {
+          if (d.exists) {
+            var c = d.data() || {};
+            Catalog = { custom: clone(c.custom || {}), hidden: clone(c.hidden || {}) };
+            lsSet(LS_CAT, Catalog); softRender();
+          } else if (Object.keys(Catalog.custom).length || Object.keys(Catalog.hidden).length) saveCatalog();
+        }, function () {});
+      }, function () {});
+    },
+    setStatus: function (t, err) {
+      this.status = t; this.statusErr = !!err;
+      var el = document.getElementById("status");
+      if (el) { el.textContent = this.label(); el.className = "status" + (this.statusErr ? " err" : ""); }
+    },
+    label: function () { return this.status || (this.mode === "sync" ? "Synchronisiert" : "Gespeichert auf diesem Gerät"); },
+    put: function (id, obj, debounce) {
+      this.sessions[id] = obj; lsSet(LS_SESS, this.sessions);
+      if (!this.db) { this.setStatus("Gespeichert auf diesem Gerät"); return; }
+      this.queue(id, debounce ? 600 : 0);
+    },
+    remove: function (id) { delete this.sessions[id]; lsSet(LS_SESS, this.sessions); if (this.db) this.queue(id, 0); },
+    queue: function (id, ms) {
+      var self = this; self.pending[id] = true; clearTimeout(self.timers[id]); self.setStatus("Speichert …");
+      self.timers[id] = setTimeout(function () { self.flush(id, 0); }, ms);
+    },
+    flush: function (id, attempt) {
+      var self = this, ref = self.db.doc("sessions/" + id), data = self.sessions[id];
+      (data ? ref.set(clone(data)) : ref.delete()).then(function () {
+        delete self.pending[id]; if (!Object.keys(self.pending).length) self.setStatus("Gespeichert");
+      }, function (e) {
+        if (e && e.code === "unavailable" && attempt < 1) setTimeout(function () { self.flush(id, attempt + 1); }, 600 + Math.random() * 600);
+        else { delete self.pending[id]; self.setStatus("Nicht gespeichert – bitte nochmal tippen", true); }
+      });
+    }
+  };
+
+  /* ---------- Eigene und gelöschte Übungen (gilt dauerhaft, für alle Tage) ---------- */
+  var LS_CAT = "tp2-catalog";
+  var Catalog = lsGet(LS_CAT, null) || {};
+  if (!Catalog.custom) Catalog.custom = {};
+  if (!Catalog.hidden) Catalog.hidden = {};
+  function saveCatalog() {
+    lsSet(LS_CAT, Catalog);
+    if (!Store.db) { Store.setStatus("Gespeichert auf diesem Gerät"); return; }
+    Store.setStatus("Speichert …");
+    Store.db.doc("config/catalog").set(clone(Catalog)).then(function () { Store.setStatus("Gespeichert"); },
+      function () { Store.setStatus("Nicht gespeichert – bitte nochmal tippen", true); });
+  }
+
+  /* ---------- Zustand ---------- */
+  var state = { tab: lsGet("tp2-tab", "A"), date: todayISO(), dateManual: false, confirmDel: null, edit: null, theme: lsGet("tp2-theme", "dark") };
+  if (["A", "B", "M", "L", "H"].indexOf(state.tab) < 0) state.tab = "A";
+
+  function sid(type) { return state.date + "_" + type; }
+  function emptySession(type) { return { date: state.date, type: type, items: [], vals: {}, rounds: {}, run: null }; }
+  function isEmpty(s) {
+    var r = s.run, runEmpty = !r || (!r.kind && !r.km && !r.time && !r.reps && !r.ipace);
+    return !s.items.length && !Object.keys(s.rounds || {}).length && !Object.keys(s.vals || {}).length && runEmpty;
+  }
+  function mutate(type, fn, debounce) {
+    var id = sid(type);
+    var cur = Store.sessions[id] ? clone(Store.sessions[id]) : emptySession(type);
+    cur.items = cur.items || []; cur.vals = cur.vals || {}; cur.rounds = cur.rounds || {};
+    fn(cur);
+    cur.updatedAt = new Date().toISOString();
+    if (isEmpty(cur)) Store.remove(id); else Store.put(id, cur, debounce);
+  }
+  function sessionsOf(type) {
+    return Object.keys(Store.sessions).map(function (k) { return Store.sessions[k]; })
+      .filter(function (s) { return s && s.type === type; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  }
+  function previousOf(type) {
+    var list = sessionsOf(type);
+    for (var i = 0; i < list.length; i++) if (list[i].date < state.date) return list[i];
+    return null;
+  }
+  function customOpts(type, gid) {
+    var c = ((Catalog.custom || {})[type] || {})[gid] || [];
+    return c.map(function (x) { return { id: x.id, n: x.n, d: x.d || "", i: "", custom: true }; });
+  }
+  function optsOf(type, g, withHidden) {
+    var all = g.opts.concat(customOpts(type, g.id));
+    if (withHidden) return all;
+    return all.filter(function (op) { return !(Catalog.hidden || {})[type + ":" + g.id + ":" + op.id]; });
+  }
+  function findOpt(type, gid, oid) {
+    var P = PLAN[type]; if (!P) return null;
+    for (var i = 0; i < P.groups.length; i++) if (P.groups[i].id === gid) {
+      var all = optsOf(type, P.groups[i], true);
+      for (var j = 0; j < all.length; j++) if (all[j].id === oid) return { g: P.groups[i], o: all[j] };
+    }
+    return null;
+  }
+  // Sucht den gespeicherten Eintrag zu einer Übung: per Schlüssel oder – für ältere Einträge – per Name.
+  function matchItem(items, key, opt) {
+    var nm = names(opt);
+    for (var i = 0; i < items.length; i++) if (items[i].k === key) return items[i];
+    for (var j = 0; j < items.length; j++) if (!isCustom(items[j]) && nm.indexOf(norm(items[j].n)) >= 0) return items[j];
+    return null;
+  }
+
+  /* ---------- Anzeige ---------- */
+  var view = document.getElementById("view");
+  var renderPending = false;
+
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", state.theme === "light" ? "light" : "dark");
+    var b = document.getElementById("themeBtn");
+    b.textContent = state.theme === "light" ? "Dunkel" : "Hell";
+    b.setAttribute("aria-label", state.theme === "light" ? "Dunklen Modus einschalten" : "Hellen Modus einschalten");
+  }
+  function softRender() {
+    var a = document.activeElement;
+    if (a && view.contains(a) && a.tagName === "INPUT" && a.type !== "date") { renderPending = true; return; }
+    render();
+  }
+  function render() {
+    renderPending = false;
+    document.querySelectorAll(".tab").forEach(function (t) {
+      var on = t.getAttribute("data-t") === state.tab;
+      t.classList.toggle("on", on);
+      if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+    });
+    if (PLAN[state.tab]) view.innerHTML = renderDay(state.tab);
+    else if (state.tab === "L") view.innerHTML = renderRun();
+    else view.innerHTML = renderHistory();
+  }
+
+  function barHTML(countHTML) {
+    var isToday = state.date === todayISO();
+    return '<div class="bar"><div class="datebox"><span>' + esc(fmtDate(state.date)) + '</span>' +
+      (isToday ? '<span class="today-tag">Heute</span>' : '<span class="notoday-tag">Nachtrag</span>') +
+      '<input type="date" id="dateIn" value="' + esc(state.date) + '" max="' + todayISO() + '" aria-label="Datum ändern"></div>' +
+      (countHTML || "") +
+      '<span id="status" class="status' + (Store.statusErr ? " err" : "") + '">' + esc(Store.label()) + '</span></div>' +
+      (isToday ? "" : '<button type="button" class="linkbtn" data-act="today">Zurück zu heute</button>');
+  }
+
+  function renderDay(type) {
+    var P = PLAN[type];
+    var s = Store.sessions[sid(type)] || emptySession(type);
+    var items = s.items || [], vals = s.vals || {};
+    var used = {};
+
+    var prev = previousOf(type), prevNames = {};
+    if (prev) (prev.items || []).forEach(function (it) { prevNames[norm(it.n)] = true; });
+    var prevVals = {};
+    sessionsOf(type).forEach(function (x) {
+      if (x.date >= state.date) return;
+      (x.items || []).forEach(function (it) {
+        var v = (x.vals || {})[it.k];
+        if (v && !(norm(it.n) in prevVals)) prevVals[norm(it.n)] = { v: v, d: x.date };
+      });
+    });
+
+    // Auswahl je Gruppe vorab bestimmen
+    var groupInfo = P.groups.map(function (g) {
+      var rows = optsOf(type, g).map(function (opt) {
+        var key = type + ":" + g.id + ":" + opt.id;
+        var it = matchItem(items, key, opt);
+        if (it) used[it.k] = true;
+        return { opt: opt, key: key, it: it };
+      });
+      var count = rows.filter(function (r) { return r.it; }).length;
+      return { g: g, rows: rows, count: count, ok: g.min ? count >= g.min : count > 0 };
+    });
+
+    var n = items.length;
+    var h = '<section class="head"><span class="kicker">' + esc(P.kicker) + '</span><span class="big">' + esc(P.name) + '</span></section>';
+    h += barHTML('<span class="count"><b>' + n + '</b> ' + (n === 1 ? "Übung" : "Übungen") + '</span>');
+
+    if (P.plan) {
+      h += '<section class="plan"><div class="plan-h"><h2>' + esc(P.plan.title) + '</h2><span class="plan-sum">' + esc(P.plan.sum) + '</span></div>';
+      if (P.plan.text) h += '<p>' + esc(P.plan.text) + '</p>';
+      if (P.plan.steps) {
+        h += '<ol class="steps">' + P.plan.steps.map(function (st) {
+          return '<li><span><span class="sl">' + esc(st[0]) + '</span><span class="sd">' + esc(st[1]) + '</span></span></li>';
+        }).join("") + '</ol>';
+        var r = (s.rounds || {}).kb || 0;
+        h += '<div class="rounds"><span class="lbl">Zirkel-Runden geschafft</span>' + [1, 2, 3].map(function (i) {
+          return '<button type="button" class="rd' + (r === i ? " on" : "") + '" data-act="round" data-b="kb" data-n="' + i + '" aria-pressed="' + (r === i) + '" aria-label="' + i + ' Runden geschafft">' + i + '</button>';
+        }).join("") + '</div>';
+      }
+      h += '<div class="goals">' + groupInfo.map(function (gi) {
+        var g = gi.g, cnt = g.min === 0 ? (gi.count ? gi.count + " ✓" : "optional") : gi.count + " / " + g.t;
+        return '<button type="button" class="goal' + (gi.ok ? " ok" : "") + '" data-act="jump" data-g="' + g.id + '"><span class="gl">' + esc(g.label) + '</span><span class="gc">' + esc(cnt) + '</span></button>';
+      }).join("") + '</div></section>';
+    }
+
+    h += '<p class="hint">' + (prev ? "Zuletzt: " + esc(fmtDate(prev.date)) + ". Was du da gemacht hast, ist mit „zuletzt“ markiert. Das i erklärt die Übung." : "Tippe an, was du machst – es wird sofort gespeichert. Das i erklärt die Übung.") + '</p>';
+
+    h += '<div class="flow">';
+    groupInfo.forEach(function (gi) {
+      var g = gi.g;
+      var tgt = g.t == null ? "" : (g.min === 0 ? (gi.count ? gi.count + " ✓" : "optional") : gi.count + " / " + g.t + (gi.ok ? " ✓" : ""));
+      var gk = type + ":" + g.id, editing = state.edit === gk;
+      h += '<div class="block"><div class="bh" id="g-' + g.id + '"><h2>' + esc(g.label) + '</h2>' +
+        (tgt ? '<span class="tgt' + (gi.ok ? " ok" : "") + '">' + esc(tgt) + '</span>' : '') +
+        '<button type="button" class="edit-btn' + (editing ? " on" : "") + '" data-act="editgrp" data-g="' + gk + '" aria-pressed="' + editing + '">' + (editing ? "Fertig" : "Bearbeiten") + '</button>' +
+        (g.meta ? '<span class="meta">' + esc(g.meta) + '</span>' : '') + '</div>';
+      if (editing) {
+        gi.rows.forEach(function (row) {
+          h += '<div class="erow"><span class="txt"><span class="n">' + esc(row.opt.n) + '</span>' + (row.opt.d ? '<span class="d">' + esc(row.opt.d) + '</span>' : '') + '</span>' +
+            '<button type="button" class="xbtn" data-act="hide" data-k="' + esc(row.key) + '" aria-label="' + esc(row.opt.n) + ' löschen">Löschen</button></div>';
+        });
+        h += '<form class="addform grp" id="grpForm" data-g="' + gk + '" autocomplete="off">' +
+          '<label for="addN" class="sr">Neue Übung</label><input id="addN" type="text" maxlength="80" placeholder="Neue Übung, z. B. Seilspringen" enterkeyhint="next">' +
+          '<label for="addD" class="sr">Umfang</label><input id="addD" type="text" maxlength="40" placeholder="Umfang, z. B. 3 × 10" enterkeyhint="done">' +
+          '<button type="submit">Hinzufügen</button></form>';
+        var hiddenN = optsOf(type, g, true).length - gi.rows.length;
+        if (hiddenN) h += '<div class="restore"><button type="button" class="linkbtn" data-act="restore" data-g="' + gk + '">' + hiddenN + (hiddenN === 1 ? " gelöschte Übung" : " gelöschte Übungen") + ' wiederherstellen</button></div>';
+        h += '</div>';
+        return;
+      }
+      gi.rows.forEach(function (row) {
+        var opt = row.opt, on = !!row.it;
+        var wasLast = names(opt).some(function (x) { return prevNames[x]; });
+        h += '<div class="opt' + (on ? " on" : "") + '"><button type="button" class="tg" data-act="toggle" data-k="' + row.key + '" aria-pressed="' + on + '">' +
+          '<span class="ck">' + CHECK + '</span><span class="txt"><span class="n">' + esc(opt.n) + '</span>' +
+          (opt.d ? '<span class="d">' + esc(opt.d) + '</span>' : '') + '</span>' +
+          (wasLast ? '<span class="last-tag">zuletzt</span>' : '') + '</button>' +
+          (opt.i ? '<button type="button" class="info" data-act="info" data-k="' + esc(row.key) + '" aria-label="Was ist ' + esc(opt.n) + '?"><span aria-hidden="true">i</span></button>' : '<span class="info" aria-hidden="true"></span>') + '</div>';
+        if (on && opt.v) {
+          var vk = row.it.k, pv = null;
+          names(opt).forEach(function (x) { if (!pv && prevVals[x]) pv = prevVals[x]; });
+          var inId = "v-" + row.key.replace(/[^A-Za-z0-9]/g, "-");
+          h += '<div class="valrow"><label for="' + inId + '">' + esc(opt.v) + '</label>' +
+            '<input class="num" id="' + inId + '" type="text" inputmode="numeric" autocomplete="off" data-field="val" data-k="' + esc(vk) + '" value="' + esc(vals[vk] || "") + '" placeholder="–">' +
+            (pv ? '<span class="prev">zuletzt ' + esc(pv.v) + ' (' + esc(fmtDate(pv.d)) + ')</span>' : '') + '</div>';
+        }
+      });
+      h += '</div>';
+    });
+
+    // Eigene Übungen und Einträge aus früheren Versionen
+    var extra = items.filter(function (it) { return !used[it.k]; });
+    var have = {}; extra.forEach(function (c) { have[norm(c.n)] = true; });
+    var recent = [];
+    sessionsOf(type).forEach(function (x) {
+      (x.items || []).forEach(function (it) {
+        if (isCustom(it) && !have[norm(it.n)] && recent.indexOf(it.n) < 0 && recent.length < 8) recent.push(it.n);
+      });
+    });
+    h += '<div class="block"><div class="bh" id="g-x"><h2>Weitere Übungen</h2><span class="meta">Nur für diesen Tag. Dauerhaft hinzufügen: in der Kategorie auf „Bearbeiten“ tippen.</span></div>';
+    extra.forEach(function (c) {
+      h += '<div class="crow"><span class="ck">' + CHECK + '</span><span class="n">' + esc(c.n) + '</span>' +
+        '<button type="button" class="xbtn" data-act="delitem" data-k="' + esc(c.k) + '" aria-label="' + esc(c.n) + ' entfernen">Entfernen</button></div>';
+    });
+    h += '<form class="addform" id="addForm" autocomplete="off"><label for="customIn" class="sr">Eigene Übung</label>' +
+      '<input id="customIn" type="text" maxlength="80" placeholder="z. B. Seilspringen 3 × 1 Min" enterkeyhint="done">' +
+      '<button type="submit">Hinzufügen</button></form>';
+    if (recent.length) h += '<div class="chips">' + recent.map(function (r) { return '<button type="button" class="chip" data-act="addrecent" data-n="' + esc(r) + '">+ ' + esc(r) + '</button>'; }).join("") + '</div>';
+    h += '</div></div>';
+    return h;
+  }
+
+  function stepsHTML(steps) {
+    return '<ol class="steps">' + steps.map(function (st) {
+      return '<li><span><span class="sl">' + esc(st[0]) + '</span><span class="sd">' + esc(st[1]) + '</span></span></li>';
+    }).join("") + '</ol>';
+  }
+  function suggestedVariant() {
+    var list = sessionsOf("L");
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i].run || {};
+      if (list[i].date < state.date && r.kind === "int" && r.variant) {
+        var idx = ROTATION.indexOf(r.variant);
+        return idx < 0 ? ROTATION[0] : ROTATION[(idx + 1) % ROTATION.length];
+      }
+    }
+    return ROTATION[0];
+  }
+
+  function renderRun() {
+    var s = Store.sessions[sid("L")] || emptySession("L");
+    var r = s.run || {};
+    var h = '<section class="head"><span class="kicker">Halbmarathon-Training</span><span class="big">Laufen</span></section>';
+    h += barHTML("");
+
+    h += '<section class="plan"><div class="plan-h"><h2>Deine Woche</h2><span class="plan-sum">2–3 Läufe</span></div>' +
+      stepsHTML([
+        ["Intervalle", "Varianten jede Woche im Wechsel: 1000er → 2000er → 400er. In den letzten 6–8 Wochen vor dem Rennen die 400er durch HM-Tempo ersetzen."],
+        ["Long Run", "Locker und lang – der wichtigste Lauf für den Halbmarathon."],
+        ["Standardrunde oder Easy Run", "Deine 9–10 km. Bei schweren Beinen lieber als Easy Run."]
+      ]) +
+      '<p>Harte Läufe (Intervalle, Standardrunde) nicht an zwei Tagen hintereinander und nicht direkt nach dem Hyrox-Kurs. Bei nur 2 Läufen: Intervalle + Long Run.</p>' +
+      '<div class="zones">' + ZONES.map(function (z) { return '<div class="zone"><span>' + esc(z[0]) + '</span><b>' + esc(z[1]) + '</b></div>'; }).join("") + '</div>' +
+      '</section>';
+
+    h += '<div class="kinds">' + RUNS.map(function (k) {
+      var on = r.kind === k.id;
+      return '<button type="button" class="kind' + (on ? " on" : "") + '" data-act="kind" data-id="' + k.id + '" aria-pressed="' + on + '"><span class="kn">' + esc(k.n) + '</span><span class="kd">' + esc(k.d) + '</span></button>';
+    }).join("") + '</div>';
+
+    var kind = RUN_BY_ID[r.kind];
+    if (kind && kind.id === "int") {
+      var sug = suggestedVariant(), cur = VAR_BY_ID[r.variant] || VAR_BY_ID[sug];
+      h += '<section class="plan"><div class="plan-h"><h2>So läufst du’s</h2><span class="plan-sum">' + esc(cur.total) + '</span></div>' +
+        '<div class="vchips">' + VARIANTS.map(function (v) {
+          var on = r.variant === v.id;
+          return '<button type="button" class="chip' + (on ? " on" : "") + '" data-act="variant" data-id="' + v.id + '" aria-pressed="' + on + '">' + esc(v.n) + (v.id === sug && !r.variant ? " · Vorschlag" : "") + '</button>';
+        }).join("") + '</div>' +
+        '<span class="tagline">' + esc(cur.n + " · " + cur.tag) + (r.variant ? "" : " · heute vorgeschlagen") + '</span>' +
+        stepsHTML(cur.steps) + '<p>' + esc(cur.prog) + '</p></section>';
+    } else if (kind) {
+      h += '<section class="plan"><div class="plan-h"><h2>So läufst du’s</h2><span class="plan-sum">' + esc(kind.d) + '</span></div>' +
+        stepsHTML(kind.steps) + (kind.note ? '<p>' + esc(kind.note) + '</p>' : '') + '</section>';
+    }
+
+    var isInt = kind && kind.id === "int";
+    h += '<div class="runform"><div class="fields">' +
+      '<div class="field"><label for="kmIn">Distanz km</label><input id="kmIn" type="text" inputmode="decimal" autocomplete="off" data-field="km" value="' + esc(r.km || "") + '" placeholder="9,5"></div>' +
+      '<div class="field"><label for="timeIn">Zeit gesamt</label><input id="timeIn" type="text" inputmode="numeric" autocomplete="off" data-field="time" value="' + esc(r.time || "") + '" placeholder="48:30"></div>' +
+      (isInt ? '<div class="field"><label for="repsIn">Wiederholungen</label><input id="repsIn" type="text" inputmode="numeric" autocomplete="off" data-field="reps" value="' + esc(r.reps || "") + '" placeholder="5"></div>' +
+        '<div class="field"><label for="ipIn">Ø Tempo Intervalle</label><input id="ipIn" type="text" inputmode="numeric" autocomplete="off" data-field="ipace" value="' + esc(r.ipace || "") + '" placeholder="4:50"></div>' : '') +
+      '</div>' +
+      '<div class="pace"><div><div class="lbl">Ø Pace /km</div>' + (kind && kind.tgt ? '<div class="tgt">' + esc(kind.tgt) + '</div>' : '') + '</div><span class="val" id="paceOut">' + fmtPace(parseTime(r.time), parseKm(r.km)) + '</span></div>' +
+      '<p class="hint" style="margin:0">Zeit als mm:ss oder h:mm:ss. Wird automatisch gespeichert.</p>' +
+      (Store.sessions[sid("L")] ? '<button type="button" class="ghost" data-act="clearrun">Lauf von diesem Tag löschen</button>' : '') +
+      '</div>';
+    return h;
+  }
+
+  function describe(s) {
+    if (s.type === "L") {
+      var r = s.run || {}, parts = [];
+      if (r.km) parts.push(fmtKm(parseKm(r.km)) + " km");
+      if (r.time) parts.push(r.time);
+      if (r.km && r.time) parts.push(fmtPace(parseTime(r.time), parseKm(r.km)) + " /km");
+      if (r.reps) parts.push(r.reps + " Wdh.");
+      if (r.ipace) parts.push("Intervalle Ø " + r.ipace + " /km");
+      var title = RUN_NAMES[r.kind] || "Lauf";
+      if (r.kind === "int" && VAR_BY_ID[r.variant]) title += " · " + VAR_BY_ID[r.variant].n;
+      return { title: title, list: parts.join(" · ") };
+    }
+    var list = (s.items || []).map(function (it) { var v = (s.vals || {})[it.k]; return it.n + (v ? " (" + v + ")" : ""); });
+    var rounds = s.rounds && s.rounds.kb ? " · Zirkel " + s.rounds.kb + " Runden" : "";
+    var n = (s.items || []).length;
+    return { title: n + " " + (n === 1 ? "Übung" : "Übungen") + rounds, list: list.join(" · ") };
+  }
+
+  function renderHistory() {
+    var all = Object.keys(Store.sessions).map(function (k) { return Store.sessions[k]; }).filter(Boolean)
+      .sort(function (a, b) { return a.date === b.date ? (a.type < b.type ? -1 : 1) : (a.date < b.date ? 1 : -1); });
+    var now = new Date(), dow = (now.getDay() + 6) % 7;
+    var monday = isoOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow));
+    var wk = all.filter(function (s) { return s.date >= monday && s.date <= todayISO(); });
+    function cnt(t) { return wk.filter(function (s) { return s.type === t; }).length; }
+    var km = wk.filter(function (s) { return s.type === "L"; }).reduce(function (t, s) { return t + parseKm(s.run && s.run.km); }, 0);
+
+    var h = '<section class="head"><span class="kicker">Gespeicherte Einheiten</span><span class="big">Verlauf</span></section>';
+    h += '<div class="sec-title">Diese Woche</div><div class="week">' +
+      [["Kraft", cnt("A") + "×"], ["Kettlebell", cnt("B") + "×"], ["Mobility", cnt("M") + "×"], ["Laufen", fmtKm(km) + " km"]].map(function (x) {
+        return '<div class="stat"><span class="sl">' + x[0] + '</span><span class="sv">' + esc(x[1]) + '</span></div>';
+      }).join("") + '</div>';
+
+    if (!all.length) {
+      return h + '<div class="empty">Noch nichts gespeichert. Hake unter Kraft, Kettlebell, Mobility oder Laufen ab, was du machst – die Einheit landet automatisch mit dem heutigen Datum hier.</div>';
+    }
+    h += '<div class="sec-title">Alle Einheiten</div><div class="hist">';
+    all.slice(0, 300).forEach(function (s) {
+      var id = s.date + "_" + s.type, d = parseISO(s.date), info = describe(s);
+      h += '<div class="entry"><div class="edate"><span class="wd">' + WD[d.getDay()] + '</span><span class="dm">' + pad(d.getDate()) + "." + pad(d.getMonth() + 1) + '.</span></div>' +
+        '<div class="ebody"><div class="etop"><span class="badge' + (s.type === "A" ? "" : " alt") + '">' + esc(TYPE_NAMES[s.type] || s.type) + '</span><span class="etitle">' + esc(info.title) + '</span></div>' +
+        (info.list ? '<div class="elist">' + esc(info.list) + '</div>' : '') + '<div class="eacts">' +
+        (state.confirmDel === id
+          ? '<button type="button" class="danger" data-act="del" data-id="' + id + '">Wirklich löschen</button><button type="button" data-act="delcancel">Abbrechen</button>'
+          : '<button type="button" data-act="open" data-id="' + id + '">Bearbeiten</button><button type="button" data-act="askdel" data-id="' + id + '">Löschen</button>') +
+        '</div></div></div>';
+    });
+    return h + '</div>';
+  }
+
+  /* ---------- Info-Fenster ---------- */
+  var sheet = document.getElementById("sheet"), lastFocus = null;
+  function openInfo(key) {
+    var p = key.split(":"), f = findOpt(p[0], p[1], p[2]); if (!f) return;
+    document.getElementById("shG").textContent = PLAN[p[0]].name + " · " + f.g.label;
+    document.getElementById("shN").textContent = f.o.n;
+    document.getElementById("shD").textContent = f.o.d;
+    document.getElementById("shD").hidden = !f.o.d;
+    document.getElementById("shI").textContent = f.o.i;
+    lastFocus = document.activeElement;
+    sheet.hidden = false;
+    sheet.querySelector(".panel .ghost").focus();
+  }
+  function closeInfo() { sheet.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+
+  /* ---------- Aktionen ---------- */
+  function setTab(t) { state.tab = t; state.confirmDel = null; state.edit = null; lsSet("tp2-tab", t); render(); try { window.scrollTo(0, 0); } catch (e) {} }
+  function addCustom(name) {
+    name = String(name || "").trim().slice(0, 80); if (!name) return;
+    var type = state.tab;
+    mutate(type, function (s) {
+      if (s.items.some(function (it) { return norm(it.n) === norm(name); })) return;
+      s.items.push({ k: type + ":x:" + Date.now().toString(36), n: name });
+    });
+    render();
+  }
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]"); if (!el) return;
+    var act = el.getAttribute("data-act");
+    if (act === "tab") return setTab(el.getAttribute("data-t"));
+    if (act === "theme") { state.theme = state.theme === "light" ? "dark" : "light"; lsSet("tp2-theme", state.theme); applyTheme(); return; }
+    if (act === "today") { state.date = todayISO(); state.dateManual = false; render(); return; }
+    if (act === "info") return openInfo(el.getAttribute("data-k"));
+    if (act === "close") return closeInfo();
+    if (act === "jump") { var t = document.getElementById("g-" + el.getAttribute("data-g")); if (t) t.scrollIntoView({ block: "start" }); return; }
+    if (act === "toggle") {
+      var k = el.getAttribute("data-k"), p = k.split(":"), f = findOpt(p[0], p[1], p[2]);
+      if (!f) return;
+      mutate(p[0], function (s) {
+        var it = matchItem(s.items, k, f.o);
+        if (it) {
+          var nm = names(f.o);
+          s.items = s.items.filter(function (x) {
+            var hit = x.k === k || (!isCustom(x) && nm.indexOf(norm(x.n)) >= 0);
+            if (hit) delete s.vals[x.k];
+            return !hit;
+          });
+        } else s.items.push({ k: k, n: f.o.n });
+      });
+      render(); return;
+    }
+    if (act === "round") {
+      var b = el.getAttribute("data-b"), n = +el.getAttribute("data-n");
+      mutate(state.tab, function (s) { if (s.rounds[b] === n) delete s.rounds[b]; else s.rounds[b] = n; });
+      render(); return;
+    }
+    if (act === "delitem") {
+      var ck = el.getAttribute("data-k");
+      mutate(state.tab, function (s) { s.items = s.items.filter(function (it) { return it.k !== ck; }); delete s.vals[ck]; });
+      render(); return;
+    }
+    if (act === "addrecent") return addCustom(el.getAttribute("data-n"));
+    if (act === "editgrp") { var eg = el.getAttribute("data-g"); state.edit = state.edit === eg ? null : eg; render(); return; }
+    if (act === "hide") { Catalog.hidden[el.getAttribute("data-k")] = true; saveCatalog(); render(); return; }
+    if (act === "restore") {
+      var pre = el.getAttribute("data-g") + ":";
+      Object.keys(Catalog.hidden).forEach(function (hk) { if (hk.indexOf(pre) === 0) delete Catalog.hidden[hk]; });
+      saveCatalog(); render(); return;
+    }
+    if (act === "kind") {
+      var id = el.getAttribute("data-id");
+      mutate("L", function (s) {
+        s.run = s.run || {};
+        if (s.run.kind === id) { s.run.kind = ""; delete s.run.variant; }
+        else { s.run.kind = id; if (id !== "int") delete s.run.variant; }
+      });
+      render(); return;
+    }
+    if (act === "variant") {
+      var vid = el.getAttribute("data-id");
+      mutate("L", function (s) { s.run = s.run || {}; s.run.kind = "int"; s.run.variant = s.run.variant === vid ? "" : vid; if (!s.run.variant) delete s.run.variant; });
+      render(); return;
+    }
+    if (act === "clearrun") { Store.remove(sid("L")); render(); return; }
+    if (act === "open") {
+      var parts = el.getAttribute("data-id").split("_");
+      state.date = parts[0]; state.dateManual = parts[0] !== todayISO();
+      return setTab(parts[1]);
+    }
+    if (act === "askdel") { state.confirmDel = el.getAttribute("data-id"); render(); return; }
+    if (act === "delcancel") { state.confirmDel = null; render(); return; }
+    if (act === "del") { Store.remove(el.getAttribute("data-id")); state.confirmDel = null; render(); return; }
+  });
+
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) closeInfo(); });
+
+  document.addEventListener("submit", function (e) {
+    if (e.target && e.target.id === "grpForm") {
+      e.preventDefault();
+      var nIn = document.getElementById("addN"), dIn = document.getElementById("addD");
+      var nv = (nIn.value || "").trim().slice(0, 80), dv = (dIn.value || "").trim().slice(0, 40);
+      if (!nv) { nIn.focus(); return; }
+      if (document.activeElement === nIn && !dv) { dIn.focus(); return; }
+      var gp = e.target.getAttribute("data-g").split(":");
+      Catalog.custom[gp[0]] = Catalog.custom[gp[0]] || {};
+      Catalog.custom[gp[0]][gp[1]] = Catalog.custom[gp[0]][gp[1]] || [];
+      Catalog.custom[gp[0]][gp[1]].push({ id: "c" + Date.now().toString(36), n: nv, d: dv });
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      saveCatalog(); render();
+      return;
+    }
+    if (e.target && e.target.id === "addForm") {
+      e.preventDefault();
+      var inp = document.getElementById("customIn"), v = inp ? inp.value : "";
+      if (inp) inp.blur();
+      addCustom(v);
+    }
+  });
+
+  document.addEventListener("input", function (e) {
+    var el = e.target, f = el.getAttribute && el.getAttribute("data-field"); if (!f) return;
+    var v = el.value.slice(0, 20);
+    if (f === "val") {
+      var k = el.getAttribute("data-k");
+      mutate(k.split(":")[0], function (s) { if (v.trim()) s.vals[k] = v.trim(); else delete s.vals[k]; }, true);
+      return;
+    }
+    mutate("L", function (s) { s.run = s.run || {}; s.run[f] = v.trim(); }, true);
+    var r = (Store.sessions[sid("L")] || {}).run || {}, out = document.getElementById("paceOut");
+    if (out) out.textContent = fmtPace(parseTime(r.time), parseKm(r.km));
+  });
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.id === "dateIn" && e.target.value) {
+      state.date = e.target.value > todayISO() ? todayISO() : e.target.value;
+      state.dateManual = state.date !== todayISO();
+      render();
+    }
+  });
+  document.addEventListener("focusout", function () { setTimeout(function () { if (renderPending) softRender(); }, 0); });
+
+  // Kommt die App an einem neuen Tag wieder in den Vordergrund, springt das Datum auf heute.
+  var lastToday = todayISO();
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible") return;
+    var t = todayISO();
+    if (t !== lastToday) { lastToday = t; if (!state.dateManual) { state.date = t; render(); } }
+  });
+
+  applyTheme();
+  render();
+  Store.init();
+}
+</script>
+</body>
+</html>
