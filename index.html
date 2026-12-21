@@ -162,6 +162,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .field input { width: 100%; min-height: 54px; border-radius: 12px; border: 2px solid var(--line2); background: var(--bg); padding: 0 14px; font-family: var(--f-display); font-size: 24px; font-weight: 700; }
+.mmss { display: flex; align-items: center; gap: 4px; }
+.mmss input { flex: 1 1 0; text-align: center; padding: 0 6px; }
+.mmss span { font-family: var(--f-display); font-size: 24px; font-weight: 700; color: var(--muted); }
+.mmss-l { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+.mmss-l span { flex: 1; text-align: center; }
 .pace { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--surface2); }
 .pace .lbl { font-family: var(--f-display); font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .pace .val { font-family: var(--f-display); font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -797,6 +802,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     return ROTATION[0];
   }
 
+  // Zeitfeld mit getrennten Feldern für Minuten und Sekunden – die Ziffern-Tastatur am iPhone hat keinen Doppelpunkt.
+  function mmssField(base, label, val, phM, phS) {
+    var has = !!String(val || "").trim(), sec = Math.round(parseTime(val));
+    var m = has ? Math.floor(sec / 60) : "", s = has ? pad(sec % 60) : "";
+    return '<div class="field"><label for="' + base + 'M">' + esc(label) + '</label><div class="mmss">' +
+      '<input id="' + base + 'M" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-field="' + base + '-m" value="' + m + '" placeholder="' + phM + '" aria-label="' + esc(label) + ', Minuten">' +
+      '<span aria-hidden="true">:</span>' +
+      '<input id="' + base + 'S" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-field="' + base + '-s" value="' + s + '" placeholder="' + phS + '" aria-label="' + esc(label) + ', Sekunden">' +
+      '</div><div class="mmss-l" aria-hidden="true"><span>Min</span><span>Sek</span></div></div>';
+  }
+
   function renderRun() {
     var s = Store.sessions[sid("L")] || emptySession("L");
     var r = s.run || {};
@@ -836,12 +852,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     var isInt = kind && kind.id === "int";
     h += '<div class="runform"><div class="fields">' +
       '<div class="field"><label for="kmIn">Distanz km</label><input id="kmIn" type="text" inputmode="decimal" autocomplete="off" data-field="km" value="' + esc(r.km || "") + '" placeholder="9,5"></div>' +
-      '<div class="field"><label for="timeIn">Zeit gesamt</label><input id="timeIn" type="text" inputmode="numeric" autocomplete="off" data-field="time" value="' + esc(r.time || "") + '" placeholder="48:30"></div>' +
-      (isInt ? '<div class="field"><label for="repsIn">Wiederholungen</label><input id="repsIn" type="text" inputmode="numeric" autocomplete="off" data-field="reps" value="' + esc(r.reps || "") + '" placeholder="5"></div>' +
-        '<div class="field"><label for="ipIn">Ø Tempo Intervalle</label><input id="ipIn" type="text" inputmode="numeric" autocomplete="off" data-field="ipace" value="' + esc(r.ipace || "") + '" placeholder="4:50"></div>' : '') +
+      mmssField("time", "Zeit gesamt", r.time, "48", "30") +
+      (isInt ? '<div class="field"><label for="repsIn">Wiederholungen</label><input id="repsIn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-field="reps" value="' + esc(r.reps || "") + '" placeholder="5"></div>' +
+        mmssField("ipace", "Ø Tempo Intervalle", r.ipace, "4", "50") : '') +
       '</div>' +
       '<div class="pace"><div><div class="lbl">Ø Pace /km</div>' + (kind && kind.tgt ? '<div class="tgt">' + esc(kind.tgt) + '</div>' : '') + '</div><span class="val" id="paceOut">' + fmtPace(parseTime(r.time), parseKm(r.km)) + '</span></div>' +
-      '<p class="hint" style="margin:0">Zeit als mm:ss oder h:mm:ss. Wird automatisch gespeichert.</p>' +
+      '<p class="hint" style="margin:0">Minuten und Sekunden getrennt eintragen. Über eine Stunde einfach weiterzählen, z. B. 75 Minuten. Wird automatisch gespeichert.</p>' +
       (Store.sessions[sid("L")] ? '<button type="button" class="ghost" data-act="clearrun">Lauf von diesem Tag löschen</button>' : '') +
       '</div>';
     return h;
@@ -1025,7 +1041,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       mutate(k.split(":")[0], function (s) { if (v.trim()) s.vals[k] = v.trim(); else delete s.vals[k]; }, true);
       return;
     }
-    mutate("L", function (s) { s.run = s.run || {}; s.run[f] = v.trim(); }, true);
+    var suf = f.slice(-2);
+    if (suf === "-m" || suf === "-s") {
+      var base = f.slice(0, -2);
+      var mv = (document.getElementById(base + "M").value || "").replace(/\D/g, "").slice(0, 3);
+      var sv = (document.getElementById(base + "S").value || "").replace(/\D/g, "").slice(0, 2);
+      var composed = (mv || sv) ? (+mv || 0) + ":" + pad(Math.min(+sv || 0, 59)) : "";
+      mutate("L", function (s) { s.run = s.run || {}; s.run[base] = composed; }, true);
+    } else {
+      mutate("L", function (s) { s.run = s.run || {}; s.run[f] = v.trim(); }, true);
+    }
     var r = (Store.sessions[sid("L")] || {}).run || {}, out = document.getElementById("paceOut");
     if (out) out.textContent = fmtPace(parseTime(r.time), parseKm(r.km));
   });
