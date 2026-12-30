@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trainingsplan</title>
-<meta name="claude:search" content="Trainings-App fürs Handy im Fitnessstudio: Übungen nach Muskelgruppen für Krafttraining und ein Kettlebell-Workout zum Abhaken, eigene Übungen pro Kategorie hinzufügen oder löschen, dazu Mobility und Laufen mit Halbmarathon-Plan. Jede Einheit wird automatisch mit Datum gespeichert und im Verlauf angezeigt. Dunkles, sportliches Design mit großen Tippflächen, ähnlich einem Trainingslog.">
+<meta name="claude:search" content="Trainings-App fürs Handy im Fitnessstudio: Übungen nach Muskelgruppen für Krafttraining inklusive Kettlebell zum Abhaken, Kurse und Freizeitsport mit Dauer, eigene Übungen pro Kategorie hinzufügen oder löschen, dazu Mobility und Laufen mit Halbmarathon-Plan. Jede Einheit wird automatisch mit Datum gespeichert und im Verlauf angezeigt. Dunkles, sportliches Design mit großen Tippflächen, ähnlich einem Trainingslog.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Training">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: one narrow phone column; sticky date/status bar per view; fixed bottom tabs (Kraft · Kettlebell · Mobility · Laufen · Verlauf). Dark first. */
+/* Layout: one narrow phone column; sticky date/status bar per view; fixed bottom tabs (Kraft · Kurse · Mobility · Laufen · Verlauf). Dark first. */
 :root {
   --bg: #0B0D0E; --surface: #15181A; --surface2: #1D2124; --line: #2A2F33; --line2: #6B7378;
   --text: #F1F3F0; --muted: #A3AAA6; --accent: #C8F03C; --on-accent: #0B0D0E; --accent-text: #C8F03C;
@@ -114,6 +114,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .tg .n { font-weight: 600; font-size: 18px; line-height: 1.25; }
 .tg .d { font-size: 15px; color: var(--muted); }
 .last-tag { flex: none; align-self: center; font-family: var(--f-display); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; }
+.kb-tag { display: inline-block; vertical-align: 2px; margin-left: 4px; font-family: var(--f-display); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.3; color: var(--accent-text); border: 1px solid var(--accent-text); border-radius: 6px; padding: 0 6px; }
+.durs { display: flex; gap: 6px; }
+.durs .chip { min-width: 48px; padding: 0 10px; }
 .info { flex: none; width: 52px; border: 0; background: transparent; display: grid; place-items: center; }
 .info span { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line2); display: grid; place-items: center; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 700; font-size: 16px; color: var(--muted); }
 
@@ -230,7 +233,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 <nav class="nav" aria-label="Bereiche">
   <div class="nav-in">
     <button class="tab" type="button" data-act="tab" data-t="A">Kraft</button>
-    <button class="tab" type="button" data-act="tab" data-t="B">Kettlebell</button>
+    <button class="tab" type="button" data-act="tab" data-t="K">Kurse</button>
     <button class="tab" type="button" data-act="tab" data-t="M">Mobility</button>
     <button class="tab" type="button" data-act="tab" data-t="L">Laufen</button>
     <button class="tab" type="button" data-act="tab" data-t="H">Verlauf</button>
@@ -254,7 +257,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 
   /* ---------- Übungen ----------
      Typ-Kürzel bleiben aus Kompatibilität mit dem gespeicherten Verlauf:
-     A = Kraft, B = Kettlebell, M = Mobility, L = Laufen. */
+     A = Kraft (inkl. Kettlebell), K = Kurse, M = Mobility, L = Laufen. */
   function o(id, n, d, i, extra) { var x = { id: id, n: n, d: d || "", i: i || "" }; if (extra) for (var k in extra) x[k] = extra[k]; return x; }
 
   var PLAN = {
@@ -284,14 +287,22 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
           o("lmr", "Landmine Row", "Horizontal · 3 × 10–12 je Seite", "Langhantel mit einem Ende in einer Bodenhalterung. Seitlich dazu stehen und das freie Ende einarmig zum Körper ziehen."),
           o("inv", "Inverted Row", "Horizontal · 3 × 10–12", "Rudern am eigenen Körpergewicht: unter einer Stange auf Hüfthöhe liegen, Körper gerade, Brust zur Stange ziehen. Je flacher, desto schwerer."),
           o("dbr", "Kurzhantel-Rudern einarmig", "Horizontal · 3 × 10 je Seite", "Eine Hand und ein Knie auf der Bank, die Kurzhantel mit der anderen Hand Richtung Hüfte ziehen."),
+          o("kb_gorilla", "Gorilla Row", "45 Sek.", "Zwei Kettlebells am Boden, tiefe Position mit flachem Rücken, abwechselnd eine Kettlebell zur Hüfte ziehen.", { kb: true }),
+          o("kb_renegade", "Renegade Row", "40 Sek.", "Liegestützposition auf zwei Kettlebells, abwechselnd eine zur Hüfte ziehen, ohne dass die Hüfte kippt.", { kb: true }),
           o("facepull", "Face Pull", "Horizontal · 3 × 12–15", "Am Kabelzug mit Seil auf Kopfhöhe zum Gesicht ziehen, Hände neben die Ohren, Ellbogen hoch. Für hintere Schulter und Haltung.")
         ] },
         { id: "druck", label: "Brust, Schulter & Trizeps", meta: "Davon 1 Liegestütz-Variante (Ziel: 50 am Stück)", t: "2", min: 2, opts: [
           o("lmp", "Landmine Press einarmig", "3 × 8–10 je Seite", "Das freie Ende der Landmine-Stange einarmig von der Schulter schräg nach oben drücken. Schont das Schultergelenk."),
           o("lmt", "Landmine Thruster", "3 × 8–10", "Stangenende vor der Brust: in die Kniebeuge, explosiv hoch und den Schwung direkt in den Druck nach oben mitnehmen."),
+          o("kb_kbthr", "Kettlebell Thruster", "45 Sek.", "Front Squat mit der Kettlebell vor der Schulter und aus dem Hochkommen direkt über den Kopf drücken.", { kb: true }),
           o("dips", "Dips", "3 × 8–12", "Stütz am Barren: Körper durch Beugen der Arme absenken und wieder hochdrücken."),
           o("incl", "Kurzhantel-Schrägbankdrücken", "3 × 8–10", "Auf der Schrägbank (30–45°) zwei Kurzhanteln von der Brust nach oben drücken."),
+          o("kb_floor", "Floor Press", "40 Sek.", "Rückenlage, Kettlebell von der Brust nach oben drücken, der Ellbogen tippt unten kurz am Boden an.", { kb: true }),
           o("ohp", "Kurzhantel-Schulterdrücken stehend", "3 × 8–10", "Im Stand zwei Kurzhanteln von den Schultern über den Kopf drücken, Bauch und Gesäß fest."),
+          o("kb_c2p", "Clean to Press", "40 Sek.", "Kettlebell explosiv in die Rack-Position umsetzen und direkt über den Kopf drücken.", { kb: true }),
+          o("kb_pushpress", "Push Press", "40 Sek. · Seite wechseln", "Aus der Rack-Position kurz in die Knie gehen und mit dem Schwung der Beine über den Kopf drücken.", { kb: true }),
+          o("kb_halo", "Halo", "40 Sek.", "Kettlebell kopfüber am Griff halten und eng um den Kopf führen, Richtung wechseln.", { kb: true }),
+          o("kb_curl", "Curl + Overhead Triceps Extension", "50 Sek.", "Kettlebell curlen, ohne Absetzen über den Kopf bringen und hinter dem Kopf absenken (Trizeps), dann zurück in den nächsten Curl.", { kb: true }),
           o("pike", "Pike Push-ups", "Handstand-Weg · 3 × 6–10", "Liegestütz mit hoher Hüfte (umgedrehtes V), Kopf zwischen die Hände Richtung Boden senken. Vorstufe zum Handstand-Liegestütz."),
           o("hshold", "Handstand an der Wand", "Handstand-Weg · 3 × 20–40 Sek.", "Mit Bauch oder Rücken zur Wand in den Handstand, Körper gestreckt halten, Schultern aktiv nach oben schieben."),
           o("vol", "Liegestütze: Volumenblock", "5 Sätze à ~60 % vom Max · 90 Sek. Pause", "Fünf Sätze mit etwa 60 % deiner maximalen Wiederholungen. Gesamtsumme notieren und jede Woche um ~5 steigern.", { v: "Summe", a: ["Volumenblock"] }),
@@ -300,15 +311,23 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
         ] },
         { id: "knie", label: "Beine · knie-dominant", meta: "Oberschenkel vorn & Gesäß", t: "1", min: 1, opts: [
           o("lms", "Landmine Squat", "3 × 6–8", "Das Stangenende auf Brusthöhe halten und tief in die Kniebeuge gehen. Sehr aufrecht, ohne Last im Nacken."),
+          o("kb_goblet", "Goblet Squat", "45 Sek.", "Kettlebell vor der Brust halten und tief in die Kniebeuge gehen, Oberkörper aufrecht.", { kb: true }),
           o("press", "Beinpresse / Hack Squat", "3 × 6–8", "Kniebeuge an der Maschine: schwer belastbar, der Rücken ist geführt."),
           o("bss", "Bulgarian Split Squat", "3 × 8 je Seite", "Bulgarische Kniebeuge: hinterer Fuß auf der Bank, vorderes Bein beugen, bis das hintere Knie fast den Boden berührt."),
           o("lunge", "Walking Lunges", "3 × 10 je Seite", "Ausfallschritte im Gehen mit Kurzhanteln oder Sandbag – genau wie bei Hyrox."),
+          o("kb_racklunge", "Front Rack Reverse Lunge", "40 Sek. · Seite wechseln", "Ausfallschritt nach hinten, die Kettlebell in Rack-Position vor der Schulter.", { kb: true }),
+          o("kb_lunge", "Reverse Lunge + Rotation, dann Pullover", "50 Sek.", "Ausfallschritt nach hinten mit Oberkörperdrehung, danach in Rückenlage Pullover: Kettlebell gestreckt hinter den Kopf und zurück zur Brust.", { kb: true }),
+          o("kb_cosshalo", "Cossack Squat + Halo", "45 Sek.", "Seitliche tiefe Kniebeuge im Wechsel rechts und links, nach jeder Seite die Kettlebell einmal um den Kopf führen.", { kb: true }),
           o("stepup", "Step-ups", "3 × 8 je Seite", "Mit Kurzhanteln auf eine kniehohe Box steigen und nur mit dem oberen Bein hochdrücken."),
           o("step", "Step-down", "3 × 8 je Seite", "Auf einer Stufe stehen und das freie Bein langsam seitlich absenken, bis die Ferse den Boden berührt. Becken bleibt gerade, das Knie kippt nicht nach innen.")
         ] },
         { id: "huefte", label: "Hüfte & hintere Kette", meta: "Gesäß, Beinbeuger, unterer Rücken", t: "1", min: 1, opts: [
           o("trap", "Trap Bar Deadlift", "4 × 5–6", "Kreuzheben mit der sechseckigen Hantel (Trap Bar): Griffe seitlich, Hüfte und Knie gleichzeitig strecken. Die schwerste Übung im Plan."),
           o("rdl", "Langhantel RDL", "4 × 5–6", "Rumänisches Kreuzheben: Knie leicht gebeugt, Hüfte nach hinten schieben und die Hantel eng an den Beinen absenken, Rücken gerade."),
+          o("kb_swing", "Kettlebell Swing", "45 Sek.", "Beidhändig: Hüfte nach hinten schieben, die Kettlebell zwischen den Beinen durchschwingen und durch explosives Hüftstrecken auf Brusthöhe bringen.", { kb: true }),
+          o("kb_swing1", "Einarmiger Swing", "40 Sek. · Seite wechseln", "Wie der Swing, nur mit einer Hand – mehr Arbeit für den Rumpf gegen das Verdrehen.", { kb: true }),
+          o("kb_clean", "Kettlebell Clean", "40 Sek. · Seite wechseln", "Umsetzen: aus dem Schwung in die Rack-Position vor der Schulter ziehen, Ellbogen eng am Körper.", { kb: true }),
+          o("kb_snatch", "Kettlebell Snatch", "40 Sek. · Seite wechseln", "Reißen: aus dem Schwung in einer Bewegung über den Kopf, die Kettlebell legt sich weich auf den Unterarm.", { kb: true }),
           o("thrust", "Hip Thrust Langhantel", "4 × 8", "Oberer Rücken auf der Bank, Langhantel auf der Hüfte, Hüfte kraftvoll nach oben strecken."),
           o("slrdl", "Single-Leg RDL schwer", "4 × 8 je Seite", "Einbeiniges Kreuzheben mit Kurzhantel: Oberkörper nach vorn kippen, das freie Bein gestreckt nach hinten."),
           o("nordic", "Nordic Hamstring Curl", "3 × 4–6", "Kniend mit fixierten Füßen den Oberkörper langsam nach vorn absenken und so lange wie möglich abbremsen. Beste Vorbeugung gegen Zerrungen hinten am Oberschenkel."),
@@ -328,68 +347,41 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
           o("hplank", "High Plank Arm/Leg Lift", "30–40 Sek.", "In der Liegestützposition abwechselnd einen Arm oder ein Bein anheben, ohne dass die Hüfte kippt."),
           o("flutter", "Flutter Kicks", "30–40 Sek.", "Rückenlage, gestreckte Beine knapp über dem Boden schnell im Wechsel auf und ab bewegen."),
           o("bike", "Bicycle Crunch", "15–20 je Seite", "Rückenlage, Ellbogen zum gegenüberliegenden Knie führen, die Beine im Wechsel strecken wie beim Radfahren."),
-          o("jack", "Jack Knives", "10–12 Wdh.", "Taschenmesser: aus der gestreckten Rückenlage Arme und Beine gleichzeitig anheben und über der Hüfte zusammenführen.")
+          o("jack", "Jack Knives", "10–12 Wdh.", "Taschenmesser: aus der gestreckten Rückenlage Arme und Beine gleichzeitig anheben und über der Hüfte zusammenführen."),
+          o("kb_kneelcatch", "Kniender KB-Kreis mit Fang", "8–10 je Richtung", "Im Kniestand die Kettlebell um den Körper führen und oben mit der Hand abfangen. Oberkörper bleibt aufrecht und fest.", { kb: true }),
+          o("kb_vup", "V-Up mit Kettlebell", "8–12 Wdh.", "Rückenlage, Beine gestreckt, die Kettlebell mit gestreckten Armen hinter dem Kopf. Arme und Beine gleichzeitig anheben und über der Hüfte zusammenführen, dann wieder lang machen.", { kb: true }),
+          o("kb_legraise", "Leg Raises mit Kettlebell", "10–12 Wdh.", "Rückenlage, die Kettlebell mit gestreckten Armen über der Brust halten und die gestreckten Beine langsam heben und senken.", { kb: true }),
+          o("kb_ohmarch", "Overhead March", "30–40 Sek. je Seite", "Eine Kettlebell mit gestrecktem Arm über den Kopf halten und gehen, die Knie dabei sehr hoch ziehen.", { kb: true }),
+          o("kb_pullthrough", "Plank Pull-Through", "10–12 Wdh.", "High Plank (Liegestützposition), die Kettlebell unter dem Körper von rechts nach links durchziehen und zurück. Hüfte bleibt ruhig.", { kb: true }),
+          o("kb_rtwist", "Russian Twist mit Kettlebell", "15–20 je Seite", "Im Sitzen die Beine anheben, Oberkörper leicht zurück, die Kettlebell abwechselnd rechts und links neben die Hüfte führen.", { kb: true }),
+          o("kb_farmer", "Farmer’s Carry", "40 Sek.", "Bauerngang: zwei schwere Kettlebells neben dem Körper tragen und aufrecht gehen. Griffkraft und Rumpf.", { kb: true }),
+          o("kb_suitcase", "Suitcase Carry", "40 Sek.", "Koffergang: nur auf einer Seite eine Kettlebell tragen, der Oberkörper bleibt gerade.", { kb: true }),
+          o("kb_rackcarry", "Rack Carry", "40 Sek.", "Kettlebell(s) in Rack-Position vor den Schultern halten und gehen.", { kb: true })
         ] },
         { id: "fin", label: "Finisher", meta: "Optional · Kraftausdauer wie bei Hyrox", t: "0–1", min: 0, opts: [
           o("sledpush", "Sled Push", "4 × 20 m", "Schlitten schieben: tief nach vorn gelehnt, Arme gestreckt, kurze kräftige Schritte."),
           o("sledpull", "Sled Pull", "4 × 20 m", "Schlitten am Seil Hand über Hand zu dir ziehen, tief im Stand."),
           o("wallball", "Wall Balls", "3 × 15–20", "Medizinball vor der Brust, in die Kniebeuge und den Ball aus dem Hochkommen an ein Ziel an der Wand werfen, fangen und direkt weiter."),
           o("bbj", "Burpee Broad Jumps", "3 × 8", "Burpee mit der Brust zum Boden, aufstehen und direkt einen Weitsprung nach vorn."),
-          o("ski", "SkiErg", "4 × 250 m", "Ski-Ergometer: mit beiden Armen die Griffe kraftvoll nach unten ziehen, die Hüfte schwingt mit.")
+          o("ski", "SkiErg", "4 × 250 m", "Ski-Ergometer: mit beiden Armen die Griffe kraftvoll nach unten ziehen, die Hüfte schwingt mit."),
+          o("kb_complex", "Kettlebell-Complex", "Liegestütz · Clean · Front Squat · Press", "Vier Übungen am Stück, ohne die Kettlebell abzulegen: Liegestütz mit den Händen auf den Griffen → Clean in die Rack-Position → Front Squat → Press über den Kopf. Dann Seite wechseln.", { kb: true })
         ] }
       ]
     },
 
-    B: {
-      name: "Kettlebell", kicker: "Kettlebell-Workout",
-      plan: {
-        title: "Ablauf", sum: "ca. 35–45 Min",
-        steps: [
-          ["Zirkel, 2–3 Runden", "Je 1 Übung aus Hüfte & Power, Beine, Druck, Zug sowie Arme & Tragen – 5 bis 6 Stationen. 40–50 Sek. Arbeit, 15 Sek. Wechsel, 60–90 Sek. Pause zwischen den Runden."],
-          ["Complex-Finisher", "2 Runden je Seite, die Kettlebell bleibt durchgehend in der Hand."],
-          ["Core mit Kettlebell", "3 Übungen, 2 Runden."]
-        ]
-      },
+    K: {
+      name: "Kurse", kicker: "Kurse, Workouts & Freizeit",
       groups: [
-        { id: "power", label: "Hüfte & Power", meta: "Zirkel", t: "1–2", min: 1, opts: [
-          o("swing", "Kettlebell Swing", "45 Sek.", "Beidhändig: Hüfte nach hinten schieben, die Kettlebell zwischen den Beinen durchschwingen und durch explosives Hüftstrecken auf Brusthöhe bringen."),
-          o("swing1", "Einarmiger Swing", "40 Sek. · Seite wechseln", "Wie der Swing, nur mit einer Hand – mehr Arbeit für den Rumpf gegen das Verdrehen."),
-          o("clean", "Kettlebell Clean", "40 Sek. · Seite wechseln", "Umsetzen: aus dem Schwung in die Rack-Position vor der Schulter ziehen, Ellbogen eng am Körper."),
-          o("snatch", "Kettlebell Snatch", "40 Sek. · Seite wechseln", "Reißen: aus dem Schwung in einer Bewegung über den Kopf, die Kettlebell legt sich weich auf den Unterarm.")
+        { id: "kurs", label: "Kurse & Workouts", opts: [
+          o("hyrox", "Hyrox", "", "", { v: "Dauer (Min)" }),
+          o("moveit", "Move It Functional", "", "", { v: "Dauer (Min)" }),
+          o("kcore", "Core", "", "", { v: "Dauer (Min)" })
         ] },
-        { id: "beine", label: "Beine", meta: "Zirkel", t: "1", min: 1, opts: [
-          o("goblet", "Goblet Squat", "45 Sek.", "Kettlebell vor der Brust halten und tief in die Kniebeuge gehen, Oberkörper aufrecht."),
-          o("kbthr", "Kettlebell Thruster", "45 Sek.", "Front Squat mit der Kettlebell vor der Schulter und aus dem Hochkommen direkt über den Kopf drücken."),
-          o("cosshalo", "Cossack Squat + Halo", "45 Sek.", "Seitliche tiefe Kniebeuge im Wechsel rechts und links, nach jeder Seite die Kettlebell einmal um den Kopf führen."),
-          o("lunge", "Reverse Lunge + Rotation, dann Pullover", "50 Sek.", "Ausfallschritt nach hinten mit Oberkörperdrehung, danach in Rückenlage Pullover: Kettlebell gestreckt hinter den Kopf und zurück zur Brust."),
-          o("racklunge", "Front Rack Reverse Lunge", "40 Sek. · Seite wechseln", "Ausfallschritt nach hinten, die Kettlebell in Rack-Position vor der Schulter.")
-        ] },
-        { id: "druck", label: "Druck & Schulter", meta: "Zirkel", t: "1", min: 1, opts: [
-          o("c2p", "Clean to Press", "40 Sek.", "Kettlebell explosiv in die Rack-Position umsetzen und direkt über den Kopf drücken."),
-          o("pushpress", "Push Press", "40 Sek. · Seite wechseln", "Aus der Rack-Position kurz in die Knie gehen und mit dem Schwung der Beine über den Kopf drücken."),
-          o("floor", "Floor Press", "40 Sek.", "Rückenlage, Kettlebell von der Brust nach oben drücken, der Ellbogen tippt unten kurz am Boden an."),
-          o("halo", "Halo", "40 Sek.", "Kettlebell kopfüber am Griff halten und eng um den Kopf führen, Richtung wechseln.")
-        ] },
-        { id: "zug", label: "Zug & Rücken", meta: "Zirkel", t: "1", min: 1, opts: [
-          o("gorilla", "Gorilla Row", "45 Sek.", "Zwei Kettlebells am Boden, tiefe Position mit flachem Rücken, abwechselnd eine Kettlebell zur Hüfte ziehen."),
-          o("renegade", "Renegade Row", "40 Sek.", "Liegestützposition auf zwei Kettlebells, abwechselnd eine zur Hüfte ziehen, ohne dass die Hüfte kippt.")
-        ] },
-        { id: "arme", label: "Arme & Tragen", meta: "Zirkel", t: "1", min: 1, opts: [
-          o("curl", "Curl + Overhead Triceps Extension", "50 Sek.", "Kettlebell curlen, ohne Absetzen über den Kopf bringen und hinter dem Kopf absenken (Trizeps), dann zurück in den nächsten Curl."),
-          o("farmer", "Farmer’s Carry", "40 Sek.", "Bauerngang: zwei schwere Kettlebells neben dem Körper tragen und aufrecht gehen. Griffkraft und Rumpf."),
-          o("suitcase", "Suitcase Carry", "40 Sek.", "Koffergang: nur auf einer Seite eine Kettlebell tragen, der Oberkörper bleibt gerade."),
-          o("rackcarry", "Rack Carry", "40 Sek.", "Kettlebell(s) in Rack-Position vor den Schultern halten und gehen.")
-        ] },
-        { id: "fin", label: "Complex-Finisher", meta: "2 Runden je Seite", t: "1", min: 1, opts: [
-          o("complex", "Kettlebell-Complex", "Liegestütz · Clean · Front Squat · Press", "Vier Übungen am Stück, ohne die Kettlebell abzulegen: Liegestütz mit den Händen auf den Griffen → Clean in die Rack-Position → Front Squat → Press über den Kopf. Dann Seite wechseln.")
-        ] },
-        { id: "core", label: "Core mit Kettlebell", meta: "2 Runden", t: "3", min: 3, opts: [
-          o("kneelcatch", "Kniender KB-Kreis mit Fang", "8–10 je Richtung", "Im Kniestand die Kettlebell um den Körper führen und oben mit der Hand abfangen. Oberkörper bleibt aufrecht und fest."),
-          o("vup", "V-Up mit Kettlebell", "8–12 Wdh.", "Rückenlage, Beine gestreckt, die Kettlebell mit gestreckten Armen hinter dem Kopf. Arme und Beine gleichzeitig anheben und über der Hüfte zusammenführen, dann wieder lang machen."),
-          o("legraise", "Leg Raises mit Kettlebell", "10–12 Wdh.", "Rückenlage, die Kettlebell mit gestreckten Armen über der Brust halten und die gestreckten Beine langsam heben und senken."),
-          o("ohmarch", "Overhead March", "30–40 Sek. je Seite", "Eine Kettlebell mit gestrecktem Arm über den Kopf halten und gehen, die Knie dabei sehr hoch ziehen."),
-          o("pullthrough", "Plank Pull-Through", "10–12 Wdh.", "High Plank (Liegestützposition), die Kettlebell unter dem Körper von rechts nach links durchziehen und zurück. Hüfte bleibt ruhig."),
-          o("rtwist", "Russian Twist mit Kettlebell", "15–20 je Seite", "Im Sitzen die Beine anheben, Oberkörper leicht zurück, die Kettlebell abwechselnd rechts und links neben die Hüfte führen.")
+        { id: "frei", label: "Freizeit", opts: [
+          o("rad", "Radfahren", "", "", { v: "Dauer (Min)" }),
+          o("schwimm", "Schwimmen", "", "", { v: "Dauer (Min)" }),
+          o("wandern", "Wandern", "", "", { v: "Dauer (Min)" }),
+          o("fussball", "Fußball", "", "", { v: "Dauer (Min)" })
         ] }
       ]
     },
@@ -483,7 +475,54 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   var RUN_NAMES = { std: "Standardrunde", int: "Intervalle", long: "Long Run", easy: "Easy Run", tempo: "Tempolauf" };
   var RUN_BY_ID = {}; RUNS.forEach(function (r) { RUN_BY_ID[r.id] = r; });
 
-  var TYPE_NAMES = { A: "Kraft", B: "Kettlebell", M: "Mobility", L: "Lauf" };
+  var TYPE_NAMES = { A: "Kraft", K: "Kurse", M: "Mobility", L: "Lauf" };
+
+  /* ---------- Umzug: früherer Bereich Kettlebell (B) gehört jetzt zu Kraft (A) ---------- */
+  var KB_MOVE = {"gorilla": "zug", "renegade": "zug", "kbthr": "druck", "floor": "druck", "c2p": "druck", "pushpress": "druck", "halo": "druck", "curl": "druck", "goblet": "knie", "racklunge": "knie", "lunge": "knie", "cosshalo": "knie", "swing": "huefte", "swing1": "huefte", "clean": "huefte", "snatch": "huefte", "kneelcatch": "core", "vup": "core", "legraise": "core", "ohmarch": "core", "pullthrough": "core", "rtwist": "core", "farmer": "core", "suitcase": "core", "rackcarry": "core", "complex": "fin"};
+  var KB_GROUP = { power: "huefte", beine: "knie", druck: "druck", zug: "zug", arme: "druck", fin: "fin", core: "core" };
+  function kbKey(k) {
+    var p = k.split(":");
+    if (p[0] !== "B") return k;
+    if (p[1] === "x") return "A:x:" + p[2];
+    if (KB_MOVE[p[2]]) return "A:" + KB_MOVE[p[2]] + ":kb_" + p[2];
+    return "A:" + (KB_GROUP[p[1]] || p[1]) + ":" + p[2];
+  }
+  // Führt B-Einheiten mit der Kraft-Einheit desselben Tages zusammen. Gibt die geänderten IDs zurück.
+  function migrateSessions(all) {
+    var changed = [];
+    Object.keys(all).forEach(function (id) {
+      var b = all[id]; if (!b || b.type !== "B") return;
+      var aid = b.date + "_A";
+      var a = all[aid] ? clone(all[aid]) : { date: b.date, type: "A", items: [], vals: {}, rounds: {}, run: null };
+      a.items = a.items || []; a.vals = a.vals || {}; a.rounds = a.rounds || {};
+      (b.items || []).forEach(function (it) {
+        var k = kbKey(it.k);
+        if (!a.items.some(function (x) { return x.k === k; })) a.items.push({ k: k, n: it.n });
+        if ((b.vals || {})[it.k]) a.vals[k] = b.vals[it.k];
+      });
+      if ((b.rounds || {}).kb) a.rounds.kb = b.rounds.kb;
+      a.updatedAt = b.updatedAt || a.updatedAt || new Date().toISOString();
+      all[aid] = a; delete all[id];
+      changed.push(aid, id);
+    });
+    return changed;
+  }
+  function migrateCatalog(cat) {
+    var changed = false;
+    Object.keys(cat.hidden).forEach(function (k) {
+      if (k.indexOf("B:") !== 0) return;
+      cat.hidden[kbKey(k)] = true; delete cat.hidden[k]; changed = true;
+    });
+    if (cat.custom.B) {
+      cat.custom.A = cat.custom.A || {};
+      Object.keys(cat.custom.B).forEach(function (g) {
+        var to = KB_GROUP[g] || g;
+        cat.custom.A[to] = (cat.custom.A[to] || []).concat(cat.custom.B[g].map(function (x) { return { id: x.id, n: x.n, d: x.d, kb: true }; }));
+      });
+      delete cat.custom.B; changed = true;
+    }
+    return changed;
+  }
 
   /* ---------- Helpers ---------- */
   var WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -526,13 +565,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
           var next = {};
           snap.docs.forEach(function (d) { if (d.exists) next[d.id] = d.data(); });
           Object.keys(self.pending).forEach(function (id) { if (self.sessions[id]) next[id] = self.sessions[id]; else delete next[id]; });
-          self.sessions = next; lsSet(LS_SESS, next); softRender();
+          var moved = migrateSessions(next);
+          self.sessions = next; lsSet(LS_SESS, next); moved.forEach(function (id) { self.queue(id, 0); }); softRender();
         }, function () { self.setStatus("Verbindung unterbrochen – lade neu", true); });
         db.doc("config/catalog").onSnapshot(function (d) {
           if (d.exists) {
             var c = d.data() || {};
             Catalog = { custom: clone(c.custom || {}), hidden: clone(c.hidden || {}) };
-            lsSet(LS_CAT, Catalog); softRender();
+            if (migrateCatalog(Catalog)) saveCatalog(); else lsSet(LS_CAT, Catalog);
+            softRender();
           } else if (Object.keys(Catalog.custom).length || Object.keys(Catalog.hidden).length) saveCatalog();
         }, function () {});
       }, function () {});
@@ -577,9 +618,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       function () { Store.setStatus("Nicht gespeichert – bitte nochmal tippen", true); });
   }
 
+  // Einmaliger Umzug der lokalen Daten, vorher eine Sicherungskopie anlegen.
+  (function () {
+    var hasB = Object.keys(Store.sessions).some(function (id) { return (Store.sessions[id] || {}).type === "B"; });
+    if ((hasB || Catalog.custom.B) && !lsGet("tp2-backup-kb", null)) lsSet("tp2-backup-kb", { sessions: Store.sessions, catalog: Catalog });
+    if (migrateSessions(Store.sessions).length) lsSet(LS_SESS, Store.sessions);
+    if (migrateCatalog(Catalog)) lsSet(LS_CAT, Catalog);
+  })();
+
   /* ---------- Zustand ---------- */
   var state = { tab: lsGet("tp2-tab", "A"), date: todayISO(), dateManual: false, confirmDel: null, edit: null, theme: lsGet("tp2-theme", "dark") };
-  if (["A", "B", "M", "L", "H"].indexOf(state.tab) < 0) state.tab = "A";
+  if (["A", "K", "M", "L", "H"].indexOf(state.tab) < 0) state.tab = "A";
 
   function sid(type) { return state.date + "_" + type; }
   function emptySession(type) { return { date: state.date, type: type, items: [], vals: {}, rounds: {}, run: null }; }
@@ -607,7 +656,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
   }
   function customOpts(type, gid) {
     var c = ((Catalog.custom || {})[type] || {})[gid] || [];
-    return c.map(function (x) { return { id: x.id, n: x.n, d: x.d || "", i: "", custom: true }; });
+    return c.map(function (x) {
+      var opt = { id: x.id, n: x.n, d: x.d || "", i: "", custom: true, kb: !!x.kb || /kettlebell|\bkb\b/i.test(x.n) };
+      if (type === "K") opt.v = "Dauer (Min)";
+      return opt;
+    });
   }
   function optsOf(type, g, withHidden) {
     var all = g.opts.concat(customOpts(type, g.id));
@@ -628,6 +681,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     for (var i = 0; i < items.length; i++) if (items[i].k === key) return items[i];
     for (var j = 0; j < items.length; j++) if (!isCustom(items[j]) && nm.indexOf(norm(items[j].n)) >= 0) return items[j];
     return null;
+  }
+
+  function kbTag(opt) { return opt.kb ? ' <span class="kb-tag">Kettlebell</span>' : ''; }
+  function minutesOf(s) { return (s.items || []).reduce(function (t, it) { return t + (parseInt((s.vals || {})[it.k], 10) || 0); }, 0); }
+  function kursCount(s) { var n = (s.items || []).length, m = minutesOf(s); return "<b>" + n + "</b> " + (n === 1 ? "Aktivität" : "Aktivitäten") + (m ? " · <b>" + m + "</b> Min" : ""); }
+  function durChips(k, val) {
+    return '<span class="durs">' + [45, 60, 90].map(function (m) {
+      var on = String(val) === String(m);
+      return '<button type="button" class="chip' + (on ? " on" : "") + '" data-act="dur" data-k="' + esc(k) + '" data-m="' + m + '" aria-pressed="' + on + '">' + m + '</button>';
+    }).join("") + '</span>';
   }
 
   /* ---------- Anzeige ---------- */
@@ -698,7 +761,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 
     var n = items.length;
     var h = '<section class="head"><span class="kicker">' + esc(P.kicker) + '</span><span class="big">' + esc(P.name) + '</span></section>';
-    h += barHTML('<span class="count"><b>' + n + '</b> ' + (n === 1 ? "Übung" : "Übungen") + '</span>');
+    var isK = type === "K";
+    h += barHTML('<span class="count" id="count">' + (isK ? kursCount(s) : '<b>' + n + '</b> ' + (n === 1 ? "Übung" : "Übungen")) + '</span>');
 
     if (P.plan) {
       h += '<section class="plan"><div class="plan-h"><h2>' + esc(P.plan.title) + '</h2><span class="plan-sum">' + esc(P.plan.sum) + '</span></div>';
@@ -719,6 +783,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     }
 
     h += '<p class="hint">' + (prev ? "Zuletzt: " + esc(fmtDate(prev.date)) + ". Was du da gemacht hast, ist mit „zuletzt“ markiert. Das i erklärt die Übung." : "Tippe an, was du machst – es wird sofort gespeichert. Das i erklärt die Übung.") + '</p>';
+    if (isK) h = h.slice(0, h.lastIndexOf('<p class="hint">')) + '<p class="hint">Tippe an, was du gemacht hast, und trag ein, wie lange es ging.</p>';
 
     h += '<div class="flow">';
     groupInfo.forEach(function (gi) {
@@ -731,12 +796,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
         (g.meta ? '<span class="meta">' + esc(g.meta) + '</span>' : '') + '</div>';
       if (editing) {
         gi.rows.forEach(function (row) {
-          h += '<div class="erow"><span class="txt"><span class="n">' + esc(row.opt.n) + '</span>' + (row.opt.d ? '<span class="d">' + esc(row.opt.d) + '</span>' : '') + '</span>' +
+          h += '<div class="erow"><span class="txt"><span class="n">' + esc(row.opt.n) + kbTag(row.opt) + '</span>' + (row.opt.d ? '<span class="d">' + esc(row.opt.d) + '</span>' : '') + '</span>' +
             '<button type="button" class="xbtn" data-act="hide" data-k="' + esc(row.key) + '" aria-label="' + esc(row.opt.n) + ' löschen">Löschen</button></div>';
         });
         h += '<form class="addform grp" id="grpForm" data-g="' + gk + '" autocomplete="off">' +
-          '<label for="addN" class="sr">Neue Übung</label><input id="addN" type="text" maxlength="80" placeholder="Neue Übung, z. B. Seilspringen" enterkeyhint="next">' +
-          '<label for="addD" class="sr">Umfang</label><input id="addD" type="text" maxlength="40" placeholder="Umfang, z. B. 3 × 10" enterkeyhint="done">' +
+          '<label for="addN" class="sr">Neue Übung</label><input id="addN" type="text" maxlength="80" placeholder="' + (isK ? "Neuer Kurs / Aktivität" : "Neue Übung, z. B. Seilspringen") + '" enterkeyhint="next">' +
+          (isK ? '' : '<label for="addD" class="sr">Umfang</label><input id="addD" type="text" maxlength="40" placeholder="Umfang, z. B. 3 × 10" enterkeyhint="done">') +
           '<button type="submit">Hinzufügen</button></form>';
         var hiddenN = optsOf(type, g, true).length - gi.rows.length;
         if (hiddenN) h += '<div class="restore"><button type="button" class="linkbtn" data-act="restore" data-g="' + gk + '">' + hiddenN + (hiddenN === 1 ? " gelöschte Übung" : " gelöschte Übungen") + ' wiederherstellen</button></div>';
@@ -747,7 +812,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
         var opt = row.opt, on = !!row.it;
         var wasLast = names(opt).some(function (x) { return prevNames[x]; });
         h += '<div class="opt' + (on ? " on" : "") + '"><button type="button" class="tg" data-act="toggle" data-k="' + row.key + '" aria-pressed="' + on + '">' +
-          '<span class="ck">' + CHECK + '</span><span class="txt"><span class="n">' + esc(opt.n) + '</span>' +
+          '<span class="ck">' + CHECK + '</span><span class="txt"><span class="n">' + esc(opt.n) + kbTag(opt) + '</span>' +
           (opt.d ? '<span class="d">' + esc(opt.d) + '</span>' : '') + '</span>' +
           (wasLast ? '<span class="last-tag">zuletzt</span>' : '') + '</button>' +
           (opt.i ? '<button type="button" class="info" data-act="info" data-k="' + esc(row.key) + '" aria-label="Was ist ' + esc(opt.n) + '?"><span aria-hidden="true">i</span></button>' : '<span class="info" aria-hidden="true"></span>') + '</div>';
@@ -757,6 +822,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
           var inId = "v-" + row.key.replace(/[^A-Za-z0-9]/g, "-");
           h += '<div class="valrow"><label for="' + inId + '">' + esc(opt.v) + '</label>' +
             '<input class="num" id="' + inId + '" type="text" inputmode="numeric" autocomplete="off" data-field="val" data-k="' + esc(vk) + '" value="' + esc(vals[vk] || "") + '" placeholder="–">' +
+            (isK ? durChips(vk, vals[vk]) : '') +
             (pv ? '<span class="prev">zuletzt ' + esc(pv.v) + ' (' + esc(fmtDate(pv.d)) + ')</span>' : '') + '</div>';
         }
       });
@@ -772,6 +838,16 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
         if (isCustom(it) && !have[norm(it.n)] && recent.indexOf(it.n) < 0 && recent.length < 8) recent.push(it.n);
       });
     });
+    if (isK) {
+      extra.forEach(function (c) {
+        h += '<div class="crow"><span class="ck">' + CHECK + '</span><span class="n">' + esc(c.n) + (vals[c.k] ? " · " + esc(vals[c.k]) + " Min" : "") + '</span>' +
+          '<button type="button" class="xbtn" data-act="delitem" data-k="' + esc(c.k) + '" aria-label="' + esc(c.n) + ' entfernen">Entfernen</button></div>';
+      });
+      h += '<div class="block"><div class="bh" id="g-x"><h2>Etwas anderes?</h2><span class="meta">Wird unter Freizeit dauerhaft ergänzt und für diesen Tag angehakt.</span></div>' +
+        '<form class="addform" id="kursForm" autocomplete="off"><label for="kursIn" class="sr">Andere Aktivität</label>' +
+        '<input id="kursIn" type="text" maxlength="80" placeholder="z. B. Tennis" enterkeyhint="done"><button type="submit">Hinzufügen</button></form></div></div>';
+      return h;
+    }
     h += '<div class="block"><div class="bh" id="g-x"><h2>Weitere Übungen</h2><span class="meta">Nur für diesen Tag. Dauerhaft hinzufügen: in der Kategorie auf „Bearbeiten“ tippen.</span></div>';
     extra.forEach(function (c) {
       h += '<div class="crow"><span class="ck">' + CHECK + '</span><span class="n">' + esc(c.n) + '</span>' +
@@ -875,6 +951,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       if (r.kind === "int" && VAR_BY_ID[r.variant]) title += " · " + VAR_BY_ID[r.variant].n;
       return { title: title, list: parts.join(" · ") };
     }
+    if (s.type === "K") {
+      var acts = (s.items || []).map(function (it) { var v = (s.vals || {})[it.k]; return it.n + (v ? " " + v + " Min" : ""); });
+      var total = minutesOf(s);
+      return { title: acts.join(" + "), list: acts.length > 1 && total ? "Gesamt " + total + " Min" : "" };
+    }
     var list = (s.items || []).map(function (it) { var v = (s.vals || {})[it.k]; return it.n + (v ? " (" + v + ")" : ""); });
     var rounds = s.rounds && s.rounds.kb ? " · Zirkel " + s.rounds.kb + " Runden" : "";
     var n = (s.items || []).length;
@@ -892,12 +973,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 
     var h = '<section class="head"><span class="kicker">Gespeicherte Einheiten</span><span class="big">Verlauf</span></section>';
     h += '<div class="sec-title">Diese Woche</div><div class="week">' +
-      [["Kraft", cnt("A") + "×"], ["Kettlebell", cnt("B") + "×"], ["Mobility", cnt("M") + "×"], ["Laufen", fmtKm(km) + " km"]].map(function (x) {
+      [["Kraft", cnt("A") + "×"], ["Kurse", cnt("K") + "×"], ["Mobility", cnt("M") + "×"], ["Laufen", fmtKm(km) + " km"]].map(function (x) {
         return '<div class="stat"><span class="sl">' + x[0] + '</span><span class="sv">' + esc(x[1]) + '</span></div>';
       }).join("") + '</div>';
 
     if (!all.length) {
-      return h + '<div class="empty">Noch nichts gespeichert. Hake unter Kraft, Kettlebell, Mobility oder Laufen ab, was du machst – die Einheit landet automatisch mit dem heutigen Datum hier.</div>';
+      return h + '<div class="empty">Noch nichts gespeichert. Hake unter Kraft, Kurse, Mobility oder Laufen ab, was du machst – die Einheit landet automatisch mit dem heutigen Datum hier.</div>';
     }
     h += '<div class="sec-title">Alle Einheiten</div><div class="hist">';
     all.slice(0, 300).forEach(function (s) {
@@ -965,6 +1046,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
       });
       render(); return;
     }
+    if (act === "dur") {
+      var dk = el.getAttribute("data-k"), m = el.getAttribute("data-m");
+      mutate("K", function (s) { s.vals[dk] = m; });
+      render(); return;
+    }
     if (act === "round") {
       var b = el.getAttribute("data-b"), n = +el.getAttribute("data-n");
       mutate(state.tab, function (s) { if (s.rounds[b] === n) delete s.rounds[b]; else s.rounds[b] = n; });
@@ -1014,15 +1100,32 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (e.target && e.target.id === "grpForm") {
       e.preventDefault();
       var nIn = document.getElementById("addN"), dIn = document.getElementById("addD");
-      var nv = (nIn.value || "").trim().slice(0, 80), dv = (dIn.value || "").trim().slice(0, 40);
+      var nv = (nIn.value || "").trim().slice(0, 80), dv = ((dIn && dIn.value) || "").trim().slice(0, 40);
       if (!nv) { nIn.focus(); return; }
-      if (document.activeElement === nIn && !dv) { dIn.focus(); return; }
+      if (dIn && document.activeElement === nIn && !dv) { dIn.focus(); return; }
       var gp = e.target.getAttribute("data-g").split(":");
       Catalog.custom[gp[0]] = Catalog.custom[gp[0]] || {};
       Catalog.custom[gp[0]][gp[1]] = Catalog.custom[gp[0]][gp[1]] || [];
       Catalog.custom[gp[0]][gp[1]].push({ id: "c" + Date.now().toString(36), n: nv, d: dv });
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       saveCatalog(); render();
+      return;
+    }
+    if (e.target && e.target.id === "kursForm") {
+      e.preventDefault();
+      var kIn = document.getElementById("kursIn"), name = (kIn.value || "").trim().slice(0, 80);
+      if (!name) { kIn.focus(); return; }
+      var found = null;
+      PLAN.K.groups.forEach(function (g) { optsOf("K", g, true).forEach(function (op) { if (!found && norm(op.n) === norm(name)) found = { g: g.id, id: op.id, n: op.n }; }); });
+      if (!found) {
+        found = { g: "frei", id: "c" + Date.now().toString(36), n: name };
+        Catalog.custom.K = Catalog.custom.K || {};
+        (Catalog.custom.K.frei = Catalog.custom.K.frei || []).push({ id: found.id, n: name, d: "" });
+      }
+      var key = "K:" + found.g + ":" + found.id;
+      delete Catalog.hidden[key]; saveCatalog();
+      mutate("K", function (s) { if (!s.items.some(function (it) { return it.k === key; })) s.items.push({ k: key, n: found.n }); });
+      kIn.blur(); render();
       return;
     }
     if (e.target && e.target.id === "addForm") {
@@ -1039,6 +1142,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
     if (f === "val") {
       var k = el.getAttribute("data-k");
       mutate(k.split(":")[0], function (s) { if (v.trim()) s.vals[k] = v.trim(); else delete s.vals[k]; }, true);
+      var cEl = document.getElementById("count");
+      if (k.indexOf("K:") === 0 && cEl) cEl.innerHTML = kursCount(Store.sessions[sid("K")] || emptySession("K"));
       return;
     }
     var suf = f.slice(-2);
